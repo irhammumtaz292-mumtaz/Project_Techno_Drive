@@ -3,13 +3,8 @@
     
     <!-- Sidebar Header / Brand Identity -->
     <div class="d-flex align-items-center justify-content-between px-4 py-3 border-bottom" style="border-color: #222222 !important; height: 65px;">
-        <a href="{{ route('dashboard') }}" class="d-flex align-items-center gap-2 text-decoration-none">
-            <span class="d-inline-flex align-items-center justify-content-center bg-white text-dark fw-bold font-mono-tech px-2 py-0.5" style="font-size: 0.85rem;">
-                TD
-            </span>
-            <span class="fw-bold tracking-tight text-white text-uppercase" style="font-size: 1.05rem; letter-spacing: 0.02em;">
-                Techno Drive<span style="color: var(--accent-orange);">.</span>
-            </span>
+        <a href="{{ route('dashboard') }}" class="d-flex align-items-center text-decoration-none">
+            <img src="{{ asset('img/logo_technodrives.png') }}" alt="Technodrives" style="height: 28px; width: auto; display: block;">
         </a>
         <button type="button" class="btn-close btn-close-white d-lg-none" data-bs-dismiss="offcanvas" data-bs-target="#adminSidebar" aria-label="Close"></button>
     </div>
@@ -106,14 +101,6 @@
                        style="font-size: 0.78rem;">
                         <i class="bi bi-folder-open text-white-50"></i>
                         <span>Data Proyek</span>
-                    </a>
-                </li>
-                <li class="nav-item">
-                    <a href="{{ route('projects.index') }}" 
-                       class="nav-link rounded-0 font-mono-tech text-uppercase py-2.5 px-4 d-flex align-items-center gap-2 text-white-50 hover-nav-item"
-                       style="font-size: 0.78rem;">
-                        <i class="bi bi-check-square text-white-50"></i>
-                        <span>Verifikasi SPK</span>
                     </a>
                 </li>
             @endif

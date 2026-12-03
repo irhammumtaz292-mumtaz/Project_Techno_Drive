@@ -32,7 +32,7 @@ class QuotationWorkflow
                     $header['initial_code'],
                     $header['tanggal_surat']
                 ),
-                'status' => QuotationStatus::DRAFT,
+                'status' => QuotationStatus::DEAL,
                 'valid_until' => $data['valid_until'] ?? $header['tanggal_surat']->copy()->addDays((int) config('quotation.valid_days', 30)),
                 'total' => $total,
                 'created_by' => $actor->id,
@@ -44,10 +44,20 @@ class QuotationWorkflow
                 'snapshot' => $snapshot,
                 'total' => $total,
                 'margin_percent' => $marginPercent,
+                'locked_at' => now(),
                 'created_by' => $actor->id,
             ]);
 
             $this->log($quotation, $actor, 'created', ['version_no' => 1, 'total' => $total]);
+
+            ActivityNotification::notifyRoles(
+                ['Director'],
+                'Quotation Baru Dibuat',
+                "{$quotation->no_quotation} ({$quotation->display_title}) telah dibuat oleh {$actor->name}.",
+                route('quotations.show', $quotation),
+                $actor->id,
+                'bi-file-earmark-check'
+            );
 
             return $quotation->fresh(['latestVersion']);
         });
@@ -55,7 +65,7 @@ class QuotationWorkflow
 
     public function update(Quotation $quotation, User $actor, array $data): Quotation
     {
-        if (! in_array($quotation->status, [QuotationStatus::SCOPE, QuotationStatus::DRAFT, QuotationStatus::DEAL], true)) {
+        if (! in_array($quotation->status, [QuotationStatus::DRAFT, QuotationStatus::DEAL], true)) {
             throw new DomainException('Quotation pada status ' . $quotation->status->label() . ' tidak dapat diubah.');
         }
 
@@ -83,40 +93,35 @@ class QuotationWorkflow
                 'total' => $newTotal,
             ]));
 
-            $isNewVersion = $latest->isLocked() || $quotation->status === QuotationStatus::DEAL;
-            if ($isNewVersion) {
-                $versionNo = $latest->version_no + 1;
-                QuotationVersion::create([
-                    'quotation_id' => $quotation->id,
-                    'version_no' => $versionNo,
-                    'snapshot' => $newSnapshot,
-                    'total' => $newTotal,
-                    'margin_percent' => $newMargin,
-                    'created_by' => $actor->id,
-                ]);
-                $quotation->update([
-                    'approved_by' => null,
-                    'approved_at' => null,
-                ]);
-                $quotation->status = QuotationStatus::DRAFT;
+            $versionNo = $latest->version_no + 1;
+            QuotationVersion::create([
+                'quotation_id' => $quotation->id,
+                'version_no' => $versionNo,
+                'snapshot' => $newSnapshot,
+                'total' => $newTotal,
+                'margin_percent' => $newMargin,
+                'locked_at' => now(),
+                'created_by' => $actor->id,
+            ]);
+
+            if ($quotation->status !== QuotationStatus::DEAL) {
+                $quotation->status = QuotationStatus::DEAL;
                 $quotation->save();
-            } else {
-                $versionNo = $latest->version_no;
-                $latest->update([
-                    'snapshot' => $newSnapshot,
-                    'total' => $newTotal,
-                    'margin_percent' => $newMargin,
-                ]);
-                if ($quotation->status === QuotationStatus::SCOPE) {
-                    $quotation->status = QuotationStatus::DRAFT;
-                    $quotation->save();
-                }
             }
 
-            $this->log($quotation, $actor, $isNewVersion ? 'revised' : 'updated', [
+            $this->log($quotation, $actor, 'revised', [
                 'version_no' => $versionNo,
                 'total' => $newTotal,
             ]);
+
+            ActivityNotification::notifyRoles(
+                ['Director'],
+                'Quotation Direvisi',
+                "{$quotation->no_quotation} direvisi ke v{$versionNo} oleh {$actor->name}.",
+                route('quotations.show', $quotation),
+                $actor->id,
+                'bi-pencil-square'
+            );
 
             return $quotation->fresh(['latestVersion']);
         });
@@ -128,7 +133,7 @@ class QuotationWorkflow
             $quotation = Quotation::whereKey($quotation->id)->lockForUpdate()->firstOrFail();
             $latest = $quotation->versions()->orderByDesc('version_no')->firstOrFail();
 
-            if (! in_array($quotation->status, [QuotationStatus::DRAFT, QuotationStatus::SCOPE], true)) {
+            if ($quotation->status !== QuotationStatus::DRAFT) {
                 throw new DomainException('Hanya quotation berstatus Draft yang dapat diajukan ke Director.');
             }
 
@@ -289,21 +294,13 @@ class QuotationWorkflow
             : round($subtotal, 2);
 
         $snapshot = [
-            'scope' => $data['scope'] ?? '',
+            'contact_person' => trim((string) ($data['contact_person'] ?? '')),
+            'detail_testing_item' => trim((string) ($data['detail_testing_item'] ?? '')),
             'items' => $items,
             'termin' => $data['termin'] ?? '',
             'asumsi' => $data['asumsi'] ?? '',
             'exclusion' => $data['exclusion'] ?? '',
             'ppn_mode' => $ppnMode,
-            'rencana' => [
-                'pic_id' => ! empty($data['pic_id']) ? (int) $data['pic_id'] : null,
-                'staff_ids' => array_values(array_map('intval', $data['staff_ids'] ?? [])),
-                'alat_uji' => trim((string) ($data['alat_uji'] ?? '')),
-                'tgl_mulai' => $data['tgl_mulai'] ?? null,
-                'tgl_selesai' => $data['tgl_selesai'] ?? null,
-                'tgl_jatuh_tempo_kontrak' => $data['tgl_jatuh_tempo_kontrak'] ?? null,
-                'deadline_laporan' => $data['deadline_laporan'] ?? null,
-            ],
         ];
 
         return [$snapshot, $total, $marginPercent];

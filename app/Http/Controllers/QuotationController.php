@@ -98,15 +98,18 @@ class QuotationController extends Controller
         $activeVersion ??= $quotation->versions->first();
 
         $snapshot = $activeVersion?->snapshot ?? [];
-        $rencana = $snapshot['rencana'] ?? [];
-        $pic = ! empty($rencana['pic_id']) ? User::find($rencana['pic_id']) : null;
-        $staffMembers = ! empty($rencana['staff_ids']) ? User::whereIn('id', $rencana['staff_ids'])->get() : collect();
+        $pics = User::whereIn('role', ['Supervisor', 'supervisor', 'Staff', 'staff'])->orderBy('name')->get();
+        $staffs = User::whereIn('role', ['Staff', 'staff'])
+            ->with(['projects' => fn ($q) => $q->where('status_pekerjaan', '!=', 'Completed')
+                ->select('projects.id', 'projects.name', 'projects.tgl_mulai', 'projects.tgl_jatuh_tempo_kontrak')])
+            ->orderBy('name')
+            ->get();
 
         return view('quotations.show', compact(
             'quotation',
             'activeVersion',
-            'pic',
-            'staffMembers'
+            'pics',
+            'staffs'
         ));
     }
 
@@ -114,7 +117,7 @@ class QuotationController extends Controller
     {
         $this->authorize('update', $quotation);
 
-        if (! in_array($quotation->status, [QuotationStatus::SCOPE, QuotationStatus::DRAFT, QuotationStatus::DEAL], true)) {
+        if (! in_array($quotation->status, [QuotationStatus::DRAFT, QuotationStatus::DEAL], true)) {
             return redirect()
                 ->route('quotations.show', $quotation)
                 ->with('error', 'Quotation pada status ' . $quotation->status->label() . ' tidak dapat diubah.');
@@ -215,15 +218,35 @@ class QuotationController extends Controller
     {
         $this->authorize('submit', $quotation); // Supervisor only
 
+        $validated = $request->validate([
+            'tgl_mulai' => ['required', 'date'],
+            'tgl_selesai' => ['required', 'date', 'after_or_equal:tgl_mulai'],
+            'tgl_jatuh_tempo_kontrak' => ['required', 'date', 'after_or_equal:tgl_mulai'],
+            'deadline_laporan' => ['required', 'date'],
+            'pic_id' => ['required', 'exists:users,id'],
+            'staff_ids' => ['required', 'array', 'min:1'],
+            'staff_ids.*' => ['integer', 'exists:users,id'],
+        ], [
+            'tgl_mulai.required' => 'Tanggal mulai wajib diisi.',
+            'tgl_selesai.required' => 'Tanggal selesai wajib diisi.',
+            'tgl_selesai.after_or_equal' => 'Tanggal selesai tidak boleh sebelum tanggal mulai.',
+            'tgl_jatuh_tempo_kontrak.required' => 'Jatuh tempo kontrak wajib diisi.',
+            'tgl_jatuh_tempo_kontrak.after_or_equal' => 'Jatuh tempo kontrak tidak boleh sebelum tanggal mulai.',
+            'deadline_laporan.required' => 'Deadline laporan wajib diisi.',
+            'pic_id.required' => 'PIC Pelaksana wajib dipilih.',
+            'staff_ids.required' => 'Pilih minimal 1 Staff yang ditugaskan.',
+            'staff_ids.min' => 'Pilih minimal 1 Staff yang ditugaskan.',
+        ]);
+
         try {
-            $project = $this->conversionService->convert($quotation, $request->user());
+            $project = $this->conversionService->convert($quotation, $request->user(), $validated);
         } catch (DomainException $e) {
-            return back()->with('error', $e->getMessage());
+            return back()->withInput()->with('error', $e->getMessage());
         }
 
         return redirect()
             ->route('projects.show', $project)
-            ->with('success', "Quotation {$quotation->no_quotation} berhasil dikonversi menjadi Proyek PRJ-" . str_pad($project->id, 4, '0', STR_PAD_LEFT) . '.');
+            ->with('success', "Quotation {$quotation->no_quotation} berhasil dikonversi menjadi Proyek {$project->kode}.");
     }
 
     public function downloadPdf(Quotation $quotation, ?QuotationVersion $version = null)
@@ -248,8 +271,6 @@ class QuotationController extends Controller
         return [
             'perihalOptions' => Quotation::PERIHAL_OPTIONS,
             'supervisors' => User::whereIn('role', ['Supervisor', 'supervisor'])->orderBy('name')->get(),
-            'pics' => User::whereIn('role', ['Supervisor', 'supervisor', 'Staff', 'staff'])->orderBy('name')->get(),
-            'staffs' => User::whereIn('role', ['Staff', 'staff'])->orderBy('name')->get(),
         ];
     }
 }

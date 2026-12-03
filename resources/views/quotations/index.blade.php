@@ -34,7 +34,7 @@
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
                 <h4 class="mb-0">Daftar Quotation / Surat</h4>
                 <form method="GET" action="{{ route('quotations.index') }}" class="d-flex flex-wrap gap-2">
-                    <select name="perihal" class="form-select form-select-sm" style="width: 180px;">
+                    <select name="perihal" class="form-select form-select-sm" style="width: 180px;" onchange="this.form.submit()">
                         <option value="">-- Semua Perihal --</option>
                         @foreach($perihalOptions as $code => $label)
                             <option value="{{ $code }}" @selected(request('perihal') === $code)>
@@ -42,7 +42,7 @@
                             </option>
                         @endforeach
                     </select>
-                    <select name="status" class="form-select form-select-sm" style="width: 210px;">
+                    <select name="status" class="form-select form-select-sm" style="width: 210px;" onchange="this.form.submit()">
                         <option value="">-- Semua Status --</option>
                         @foreach($statuses as $st)
                             <option value="{{ $st->value }}" @selected(request('status') === $st->value)>
@@ -62,13 +62,13 @@
                 <table class="table-td-nalika">
                     <thead>
                         <tr>
-                            <th class="ps-3">NOMOR SURAT</th>
+                            <th class="ps-3">NO.</th>
+                            <th>NOMOR SURAT</th>
                             <th>PERIHAL</th>
                             <th>TANGGAL</th>
                             <th>CUSTOMER</th>
                             <th>SALES</th>
                             <th>END USER</th>
-                            <th>KETERANGAN</th>
                             <th class="text-end">TOTAL</th>
                             <th>STATUS</th>
                             <th class="text-end pe-3">AKSI</th>
@@ -76,8 +76,14 @@
                     </thead>
                     <tbody>
                         @forelse($quotations as $qt)
+                        @php
+                            $seqNo = preg_match('/-(\d+)$/', (string) $qt->no_quotation, $seqMatch)
+                                ? $seqMatch[1]
+                                : ($quotations->firstItem() + $loop->index);
+                        @endphp
                         <tr>
-                            <td class="ps-3 font-mono-tech fw-bold" style="color: var(--accent-orange);">
+                            <td class="ps-3 font-mono-tech text-muted">{{ $seqNo }}</td>
+                            <td class="font-mono-tech fw-bold" style="color: var(--accent-orange);">
                                 {{ $qt->no_quotation }}
                             </td>
                             <td>
@@ -88,7 +94,6 @@
                             <td>{{ $qt->customer_name ?: '-' }}</td>
                             <td>{{ $qt->sales_name ?: ($qt->sales->name ?? '-') }}</td>
                             <td class="text-muted">{{ $qt->end_user_name ?: '-' }}</td>
-                            <td class="text-muted" title="{{ $qt->keterangan }}">{{ \Illuminate\Support\Str::limit($qt->keterangan ?: '-', 45) }}</td>
                             <td class="text-end font-mono-tech">Rp {{ number_format((float) $qt->total, 0, ',', '.') }}</td>
                             <td>
                                 <span class="badge {{ $qt->status->badgeClass() }}">{{ $qt->status->label() }}</span>

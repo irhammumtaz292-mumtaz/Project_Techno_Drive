@@ -34,7 +34,7 @@
             <div class="d-flex align-items-center gap-3">
                 <span class="font-mono-tech" style="font-size:11px; color:#888888; letter-spacing:0.08em;">DOSSIER-ID</span>
                 <span class="font-mono-tech fw-bold" style="color: var(--accent-orange); font-size:16px;">
-                    PRJ-{{ str_pad($project->id, 4, '0', STR_PAD_LEFT) }}
+                    {{ $project->kode }}
                 </span>
                 <div class="d-inline-flex gap-2">
                     @if($project->status_pekerjaan == 'Completed')
@@ -107,6 +107,7 @@
                     </div>
                 </div>
 
+                @if(auth()->user()?->hasRole('Supervisor', 'Director'))
                 <!-- SECTION B: NILAI PEKERJAAN -->
                 <div class="product-status-wrap mb-4">
                     <div class="td-section-label">[ B // NILAI PEKERJAAN ]</div>
@@ -128,6 +129,7 @@
                         </table>
                     </div>
                 </div>
+                @endif
 
                 <!-- SECTION C: JADWAL & DEADLINE -->
                 <div class="product-status-wrap mb-4">
@@ -219,7 +221,7 @@
                 <!-- SECTION D & E: PELAKSANA & ALAT UJI -->
                 <div class="row g-4 mb-4">
                     <!-- D. Pelaksana Pekerjaan (Staff) -->
-                    <div class="col-md-6">
+                    <div class="{{ !empty($project->alat_uji) ? 'col-md-6' : 'col-12' }}">
                         <div class="product-status-wrap h-100 mb-0">
                             <div class="td-section-label">[ D // PELAKSANA ]</div>
                             <h4>Staff Ditugaskan</h4>
@@ -240,18 +242,16 @@
                         </div>
                     </div>
 
+                    @if(!empty($project->alat_uji))
                     <!-- E. Alat Uji -->
                     <div class="col-md-6">
                         <div class="product-status-wrap h-100 mb-0">
                             <div class="td-section-label">[ E // ALAT UJI ]</div>
                             <h4>Peralatan Digunakan</h4>
-                            @if(!empty($project->alat_uji))
-                                <div class="mt-2 text-dark" style="font-size:13.5px; white-space: pre-line;">{{ $project->alat_uji }}</div>
-                            @else
-                                <p class="mt-2 mb-0 text-muted font-mono-tech" style="font-size:12px;">Tidak ada catatan alat uji.</p>
-                            @endif
+                            <div class="mt-2 text-dark" style="font-size:13.5px; white-space: pre-line;">{{ $project->alat_uji }}</div>
                         </div>
                     </div>
+                    @endif
                 </div>
 
             </div><!-- /col-xl-8 -->
@@ -275,7 +275,11 @@
                         @endif
                     </div>
 
+                    @php
+                        $hasSubmittedReport = $project->finalReports->where('status', '!=', 'Rejected')->isNotEmpty();
+                    @endphp
                     @if($project->status_pekerjaan !== 'Completed' && auth()->user()?->hasRole('Supervisor', 'Director'))
+                        @if($hasSubmittedReport)
                         <form method="POST" action="{{ route('projects.complete', $project) }}"
                               onsubmit="return confirm('Tandai proyek ini selesai?')">
                             @csrf
@@ -283,6 +287,14 @@
                                 <i class="bi bi-check2-circle me-1"></i>Tandai Selesai
                             </button>
                         </form>
+                        @else
+                        <button type="button" class="btn btn-secondary w-100 mt-2" disabled>
+                            <i class="bi bi-lock me-1"></i>Tandai Selesai
+                        </button>
+                        <small class="text-muted d-block mt-1" style="font-size:11px;">
+                            Supervisor baru dapat memvalidasi selesai setelah Staff mengirim Final Report.
+                        </small>
+                        @endif
                     @endif
                 </div>
 
@@ -341,12 +353,18 @@
                     @if(auth()->user()?->hasRole('Staff') && ! auth()->user()?->hasRole('Supervisor', 'Director'))
                         <form method="POST" action="{{ route('projects.final-reports.store', $project) }}" enctype="multipart/form-data" class="pt-3 border-top">
                             @csrf
-                            <label class="form-label fw-semibold small mb-1">Upload Final Report</label>
-                            <input type="file" name="file" class="form-control form-control-sm mb-2" accept=".pdf,.doc,.docx,.zip" required>
+                            <label class="form-label fw-semibold small mb-1">Upload Final Report (bisa pilih lebih dari 1 file)</label>
+                            <input type="file" name="files[]" class="form-control form-control-sm mb-2" accept=".pdf,.doc,.docx,.zip" multiple required>
                             @error('file')
                                 <div class="text-danger small mb-2">{{ $message }}</div>
                             @enderror
-                            <small class="text-muted d-block mb-2" style="font-size:11px;">Format: PDF, DOC, DOCX, ZIP (maks. 10 MB)</small>
+                            @error('files')
+                                <div class="text-danger small mb-2">{{ $message }}</div>
+                            @enderror
+                            @error('files.*')
+                                <div class="text-danger small mb-2">{{ $message }}</div>
+                            @enderror
+                            <small class="text-muted d-block mb-2" style="font-size:11px;">Format: PDF, DOC, DOCX, ZIP (maks. 10 MB/file). Anda juga dapat mengirim laporan berkali-kali.</small>
                             <button type="submit" class="btn-td-orange w-100 justify-content-center">
                                 <i class="bi bi-upload me-1"></i>Unggah Laporan
                             </button>

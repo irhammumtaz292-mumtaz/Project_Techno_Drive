@@ -22,12 +22,12 @@
 @php
     $snapshot = $activeVersion?->snapshot ?? [];
     $items = $snapshot['items'] ?? [];
-    $rencana = $snapshot['rencana'] ?? [];
     $canEditStatus = in_array($quotation->status, [
-        \App\Enums\QuotationStatus::SCOPE,
         \App\Enums\QuotationStatus::DRAFT,
         \App\Enums\QuotationStatus::DEAL,
     ], true);
+    $convertFields = ['tgl_mulai', 'tgl_selesai', 'tgl_jatuh_tempo_kontrak', 'deadline_laporan', 'pic_id', 'staff_ids'];
+    $hasConvertErrors = $errors->hasAny($convertFields);
 @endphp
 
 <div class="product-status mg-b-30">
@@ -109,8 +109,20 @@
                                 <td class="font-mono-tech">{{ $quotation->tanggal_surat?->format('m/d/Y') ?? ($quotation->created_at?->format('m/d/Y') ?? '-') }}</td>
                             </tr>
                             <tr>
+                                <th style="background: var(--bg-offwhite) !important; color: var(--nk-text-secondary) !important;">PROJECT TITLE</th>
+                                <td>{{ $quotation->display_title }}</td>
+                            </tr>
+                            <tr>
                                 <th style="background: var(--bg-offwhite) !important; color: var(--nk-text-secondary) !important;">CUSTOMER</th>
                                 <td>{{ $quotation->customer_name ?: '-' }}</td>
+                            </tr>
+                            <tr>
+                                <th style="background: var(--bg-offwhite) !important; color: var(--nk-text-secondary) !important;">CONTACT PERSON</th>
+                                <td>{{ ($snapshot['contact_person'] ?? '') !== '' ? $snapshot['contact_person'] : '-' }}</td>
+                            </tr>
+                            <tr>
+                                <th style="background: var(--bg-offwhite) !important; color: var(--nk-text-secondary) !important;">PRICE VALIDITY</th>
+                                <td class="font-mono-tech">{{ $quotation->valid_until?->format('m/d/Y') ?? '-' }}</td>
                             </tr>
                             <tr>
                                 <th style="background: var(--bg-offwhite) !important; color: var(--nk-text-secondary) !important;">SALES (SUPERVISOR)</th>
@@ -125,8 +137,8 @@
                                 <td style="white-space: pre-line;">{{ $quotation->keterangan ?: '-' }}</td>
                             </tr>
                             <tr>
-                                <th style="background: var(--bg-offwhite) !important; color: var(--nk-text-secondary) !important;">SCOPE</th>
-                                <td>{{ $snapshot['scope'] ?: '-' }}</td>
+                                <th style="background: var(--bg-offwhite) !important; color: var(--nk-text-secondary) !important;">DETAIL TESTING ITEM</th>
+                                <td style="white-space: pre-line;">{{ ($snapshot['detail_testing_item'] ?? '') !== '' ? $snapshot['detail_testing_item'] : '-' }}</td>
                             </tr>
                             <tr>
                                 <th style="background: var(--bg-offwhite) !important; color: var(--nk-text-secondary) !important;">TERMIN</th>
@@ -143,7 +155,7 @@
                     </table>
 
                     <h5 class="fw-bold mb-2">Rincian Biaya (PPN: {{ ($snapshot['ppn_mode'] ?? 'exclude') === 'include_11' ? 'Include 11%' : 'Exclude' }})</h5>
-                    <div class="table-responsive mb-4">
+                    <div class="table-responsive mb-0">
                         <table class="table table-sm table-bordered">
                             <thead class="table-light">
                                 <tr>
@@ -181,32 +193,6 @@
                             </tfoot>
                         </table>
                     </div>
-
-                    <h5 class="fw-bold mb-2">Rencana Pelaksanaan</h5>
-                    <table class="table-td-nalika mb-0">
-                        <tbody>
-                            <tr>
-                                <th style="width: 28%; background: var(--bg-offwhite) !important; color: var(--nk-text-secondary) !important;">JADWAL PELAKSANAAN</th>
-                                <td>{{ $rencana['tgl_mulai'] ?? '-' }} s/d {{ $rencana['tgl_selesai'] ?? '-' }}</td>
-                            </tr>
-                            <tr>
-                                <th style="background: var(--bg-offwhite) !important; color: var(--nk-text-secondary) !important;">JATUH TEMPO KONTRAK / LAPORAN</th>
-                                <td>Kontrak: {{ $rencana['tgl_jatuh_tempo_kontrak'] ?? '-' }} &middot; Laporan: {{ $rencana['deadline_laporan'] ?? '-' }}</td>
-                            </tr>
-                            <tr>
-                                <th style="background: var(--bg-offwhite) !important; color: var(--nk-text-secondary) !important;">PIC</th>
-                                <td>{{ $pic->name ?? '-' }}</td>
-                            </tr>
-                            <tr>
-                                <th style="background: var(--bg-offwhite) !important; color: var(--nk-text-secondary) !important;">STAFF DITUGASKAN</th>
-                                <td>{{ $staffMembers->pluck('name')->join(', ') ?: '-' }}</td>
-                            </tr>
-                            <tr>
-                                <th style="background: var(--bg-offwhite) !important; color: var(--nk-text-secondary) !important;">ALAT UJI</th>
-                                <td style="white-space: pre-line;">{{ $rencana['alat_uji'] ?? '-' }}</td>
-                            </tr>
-                        </tbody>
-                    </table>
                 </div>
 
                 <!-- Timeline Log -->
@@ -245,47 +231,15 @@
                                 <i class="bi bi-check-circle-fill me-1"></i>
                                 Sudah dikonversi ke
                                 <a href="{{ route('projects.show', $quotation->project) }}" class="fw-bold">
-                                    PRJ-{{ str_pad($quotation->project->id, 4, '0', STR_PAD_LEFT) }}
+                                    {{ $quotation->project->kode }}
                                 </a>
                             </div>
                         @else
-                        <form method="POST" action="{{ route('quotations.convert', $quotation) }}" class="mb-3"
-                              onsubmit="return confirm('Konversi quotation ini menjadi Proyek? Alat uji akan otomatis diset Sedang Dipinjam.')">
-                            @csrf
-                            <button type="submit" class="btn btn-success w-100">
+                            <button type="button" class="btn btn-success w-100 mb-3" data-bs-toggle="modal" data-bs-target="#convertProjectModal">
                                 <i class="bi bi-arrow-right-circle me-1"></i>
                                 Konversi ke Proyek
                             </button>
-                        </form>
                         @endif
-                        @endcan
-                    @endif
-
-                    @if(in_array($quotation->status, [\App\Enums\QuotationStatus::DRAFT, \App\Enums\QuotationStatus::SCOPE], true))
-                        @can('submit', $quotation)
-                        <form method="POST" action="{{ route('quotations.submit', $quotation) }}" class="mb-3">
-                            @csrf
-                            <button type="submit" class="btn-td-orange w-100 justify-content-center">
-                                Submit ke Director
-                            </button>
-                        </form>
-                        @endcan
-                    @endif
-
-                    @if($quotation->status === \App\Enums\QuotationStatus::MENUNGGU_APPROVAL)
-                        @can('approve', $quotation)
-                        <form method="POST" action="{{ route('quotations.approve', $quotation) }}" class="mb-2">
-                            @csrf
-                            <button type="submit" class="btn btn-success w-100">Approve &amp; Kunci (Deal)</button>
-                        </form>
-                        @endcan
-
-                        @can('reject', $quotation)
-                        <form method="POST" action="{{ route('quotations.reject', $quotation) }}" class="mt-3 pt-3 border-top">
-                            @csrf
-                            <textarea name="reason" rows="2" class="form-control form-control-sm mb-2" placeholder="Alasan penolakan (wajib)..." required></textarea>
-                            <button type="submit" class="btn btn-outline-danger btn-sm w-100">Reject ke Draft</button>
-                        </form>
                         @endcan
                     @endif
 
@@ -309,4 +263,170 @@
         </div>
     </div>
 </div>
+
+@if($quotation->status === \App\Enums\QuotationStatus::DEAL && ! $quotation->project)
+    @can('submit', $quotation)
+    <div class="modal fade" id="convertProjectModal" tabindex="-1" aria-labelledby="convertProjectModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <form method="POST" action="{{ route('quotations.convert', $quotation) }}" class="modal-content">
+                @csrf
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold" id="convertProjectModalLabel">Konversi ke Proyek &mdash; {{ $quotation->no_quotation }}</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+                </div>
+                <div class="modal-body">
+                    @if($hasConvertErrors)
+                    <div class="alert alert-danger small mb-3">
+                        <ul class="mb-0 ps-3">
+                            @foreach($convertFields as $field)
+                                @foreach($errors->get($field) as $msg)
+                                    <li>{{ $msg }}</li>
+                                @endforeach
+                            @endforeach
+                        </ul>
+                    </div>
+                    @endif
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Tanggal Mulai <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <span class="input-group-text date-picker-trigger" style="cursor:pointer;" title="Pilih tanggal"><i class="bi bi-calendar3"></i></span>
+                                <input type="date" name="tgl_mulai" id="convert-tgl-mulai" class="form-control" value="{{ old('tgl_mulai') }}" required>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Tanggal Selesai <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <span class="input-group-text date-picker-trigger" style="cursor:pointer;" title="Pilih tanggal"><i class="bi bi-calendar3"></i></span>
+                                <input type="date" name="tgl_selesai" class="form-control" value="{{ old('tgl_selesai') }}" required>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Jatuh Tempo Kontrak <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <span class="input-group-text date-picker-trigger" style="cursor:pointer;" title="Pilih tanggal"><i class="bi bi-calendar-check"></i></span>
+                                <input type="date" name="tgl_jatuh_tempo_kontrak" id="convert-tgl-kontrak" class="form-control" value="{{ old('tgl_jatuh_tempo_kontrak') }}" required>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Deadline Laporan <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <span class="input-group-text date-picker-trigger" style="cursor:pointer;" title="Pilih tanggal"><i class="bi bi-calendar-x"></i></span>
+                                <input type="date" name="deadline_laporan" class="form-control" value="{{ old('deadline_laporan') }}" required>
+                            </div>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">PIC Pelaksana <span class="text-danger">*</span></label>
+                            <select name="pic_id" class="form-select" required>
+                                <option value="">-- Pilih PIC --</option>
+                                @foreach($pics as $pic)
+                                    <option value="{{ $pic->id }}" @selected((int) old('pic_id') === $pic->id)>{{ $pic->name }} ({{ $pic->role }})</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">Staff Ditugaskan <span class="text-danger">*</span></label>
+                            <div class="small text-muted mb-1">Hanya staff yang tidak terikat kontrak proyek aktif pada rentang tanggal di atas yang dapat dipilih.</div>
+                            @php $oldStaff = array_map('intval', old('staff_ids', [])); @endphp
+                            <div class="border rounded p-2" id="convert-staff-list" style="max-height: 190px; overflow-y: auto;">
+                                @forelse($staffs as $st)
+                                    @php
+                                        $contracts = $st->projects->map(fn ($p) => [
+                                            'name' => $p->name,
+                                            'start' => $p->tgl_mulai ? \Carbon\Carbon::parse($p->tgl_mulai)->toDateString() : null,
+                                            'end' => $p->tgl_jatuh_tempo_kontrak ? \Carbon\Carbon::parse($p->tgl_jatuh_tempo_kontrak)->toDateString() : null,
+                                        ])->values();
+                                    @endphp
+                                    <label class="convert-staff-row d-flex align-items-center gap-2 py-1 px-2 mb-0 rounded"
+                                           data-contracts='@json($contracts)'
+                                           style="cursor: pointer;">
+                                        <input type="checkbox" name="staff_ids[]" value="{{ $st->id }}" class="form-check-input mt-0 convert-staff-cb" @checked(in_array($st->id, $oldStaff, true))>
+                                        <span>{{ $st->name }}</span>
+                                        <span class="ms-auto badge bg-light text-dark border convert-staff-status">{{ $st->role }}</span>
+                                    </label>
+                                @empty
+                                    <div class="text-muted small p-2">Belum ada data staff.</div>
+                                @endforelse
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-success">
+                        <i class="bi bi-check-circle me-1"></i>Konversi ke Proyek
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    @push('scripts')
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const startInput = document.getElementById('convert-tgl-mulai');
+            const endInput = document.getElementById('convert-tgl-kontrak');
+            const rows = document.querySelectorAll('#convert-staff-list .convert-staff-row');
+            const today = new Date().toISOString().slice(0, 10);
+
+            function syncStaffAvailability() {
+                const startVal = startInput?.value || '';
+                const endVal = endInput?.value || '';
+
+                rows.forEach(function (row) {
+                    const cb = row.querySelector('.convert-staff-cb');
+                    const badge = row.querySelector('.convert-staff-status');
+                    const contracts = JSON.parse(row.dataset.contracts || '[]');
+
+                    const conflict = contracts.find(function (c) {
+                        if (!c.end) return false;
+                        if (startVal && endVal) {
+                            const cStart = c.start || c.end;
+                            return cStart <= endVal && c.end >= startVal;
+                        }
+                        return c.end >= today;
+                    });
+
+                    if (conflict) {
+                        cb.checked = false;
+                        cb.disabled = true;
+                        row.classList.add('text-muted', 'bg-light');
+                        row.style.cursor = 'not-allowed';
+                        badge.className = 'ms-auto badge bg-danger-subtle text-danger border border-danger-subtle convert-staff-status';
+                        badge.textContent = 'Kontrak s/d ' + conflict.end;
+                        row.title = 'Sedang terikat proyek: ' + conflict.name;
+                    } else {
+                        cb.disabled = false;
+                        row.classList.remove('text-muted', 'bg-light');
+                        row.style.cursor = 'pointer';
+                        badge.className = 'ms-auto badge bg-light text-dark border convert-staff-status';
+                        badge.textContent = 'Tersedia';
+                        row.title = '';
+                    }
+                });
+            }
+
+            startInput?.addEventListener('change', syncStaffAvailability);
+            endInput?.addEventListener('change', syncStaffAvailability);
+            syncStaffAvailability();
+
+            document.querySelectorAll('#convertProjectModal .date-picker-trigger').forEach(function (trigger) {
+                trigger.addEventListener('click', function () {
+                    const input = trigger.closest('.input-group')?.querySelector('input[type="date"]');
+                    if (!input) return;
+                    if (typeof input.showPicker === 'function') {
+                        input.showPicker();
+                    } else {
+                        input.focus();
+                    }
+                });
+            });
+
+            @if($hasConvertErrors || (session('error') && old('tgl_mulai')))
+                new bootstrap.Modal(document.getElementById('convertProjectModal')).show();
+            @endif
+        });
+    </script>
+    @endpush
+    @endcan
+@endif
 @endsection

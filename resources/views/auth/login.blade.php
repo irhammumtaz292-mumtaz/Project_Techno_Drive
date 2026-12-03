@@ -89,7 +89,9 @@
     <div class="text-center px-3 w-100">
         <div class="nk-auth-card mx-auto mb-4">
             <!-- Brand Logo -->
-            <div class="nk-auth-logo mb-1">TECHNO<span>DRIVES</span></div>
+            <div class="mb-2 d-flex justify-content-center">
+                <img src="{{ asset('img/logo_technodrives.png') }}" alt="Technodrives" style="height: 44px; width: auto; display: block;">
+            </div>
             <p class="nk-auth-subtitle mb-1" style="display:none;"></p>
             <p class="mb-4" style="font-size:12.5px; color:#777777;">
                 Sistem Informasi Manajemen Operasional Proyek
@@ -120,7 +122,7 @@
         </div>
 
         <div class="nk-auth-footer mt-2">
-            <p>&copy; {{ date('Y') }} Techno Drives. Seluruh hak cipta dilindungi.</p>
+            <p>&copy; {{ date('Y') }} Technodrives. Seluruh hak cipta dilindungi.</p>
         </div>
     </div>
 

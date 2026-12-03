@@ -1,10 +1,8 @@
 @php
     $snapshot = isset($quotation) ? ($quotation->latestVersion?->snapshot ?? []) : [];
-    $rencana = $snapshot['rencana'] ?? [];
     $oldItems = old('items', $snapshot['items'] ?? [
         ['deskripsi' => '', 'qty' => 1, 'satuan' => 'lot', 'harga_satuan' => 0, 'biaya_satuan' => 0],
     ]);
-    $selectedStaff = array_map('intval', old('staff_ids', $rencana['staff_ids'] ?? []));
     $perihalChoices = $perihalOptions ?? \App\Models\Quotation::PERIHAL_OPTIONS;
     $defaultPerihal = old('perihal', $quotation->perihal ?? 'QTD');
     $defaultTanggalValue = old('tanggal_surat');
@@ -89,6 +87,12 @@
                placeholder="Contoh: PT Pertamina Patra Niaga" required>
     </div>
     <div class="col-md-4">
+        <label class="form-label fw-semibold">Contact Person <small class="text-muted fw-normal">(PDF)</small></label>
+        <input type="text" name="contact_person" class="form-control"
+               value="{{ old('contact_person', $snapshot['contact_person'] ?? '') }}"
+               placeholder="Contoh: Bpk./Ibu Andi Wijaya">
+    </div>
+    <div class="col-md-4">
         <label class="form-label fw-semibold">Sales (Supervisor) <span class="text-danger">*</span></label>
         <select name="sales_id" id="sales-select" class="form-select" data-searchable-select
                 data-search-placeholder="Cari nama supervisor..."
@@ -105,6 +109,17 @@
                value="{{ old('end_user_name', $quotation->end_user_name ?? '') }}"
                placeholder="Contoh: Terminal BBM Plumpang" required>
     </div>
+    <div class="col-md-5">
+        <label class="form-label fw-semibold">Project Title <small class="text-muted fw-normal">(Judul di PDF)</small></label>
+        <input type="text" name="judul" class="form-control"
+               value="{{ old('judul', $quotation->judul ?? '') }}"
+               placeholder="Otomatis [Perihal - Customer] jika dikosongkan">
+    </div>
+    <div class="col-md-3">
+        <label class="form-label fw-semibold">Price Validity <small class="text-muted fw-normal">(Berlaku Sampai)</small></label>
+        <input type="date" name="valid_until" class="form-control"
+               value="{{ old('valid_until', isset($quotation) && $quotation->valid_until ? $quotation->valid_until->format('Y-m-d') : now()->addDays(30)->format('Y-m-d')) }}">
+    </div>
     <div class="col-12">
         <label class="form-label fw-semibold">Keterangan</label>
         <textarea name="keterangan" rows="2" class="form-control"
@@ -112,23 +127,23 @@
     </div>
 </div>
 
-<h5 class="fw-bold mb-2">1. Scope &amp; Ketentuan</h5>
+<h5 class="fw-bold mb-2">1. Ketentuan &amp; Detail Penawaran</h5>
 <div class="row g-3 mb-4">
     <div class="col-md-6">
-        <label class="form-label fw-semibold">Scope Pekerjaan <span class="text-danger">*</span></label>
-        <textarea name="scope" rows="3" class="form-control" placeholder="Contoh: Pengujian getaran, thermography, dan isolasi pada 4 unit motor listrik di area Plant 1" required>{{ old('scope', $snapshot['scope'] ?? '') }}</textarea>
-    </div>
-    <div class="col-md-6">
         <label class="form-label">Termin Pembayaran</label>
-        <textarea name="termin" rows="3" class="form-control" placeholder="Contoh: DP 50% setelah PO terbit, Pelunasan 50% setelah laporan akhir diserahkan">{{ old('termin', $snapshot['termin'] ?? '') }}</textarea>
+        <textarea name="termin" rows="3" class="form-control" placeholder="Default PDF: Down Payment 50%, 50% before the report is submitted.">{{ old('termin', $snapshot['termin'] ?? '') }}</textarea>
     </div>
     <div class="col-md-6">
-        <label class="form-label">Asumsi</label>
-        <textarea name="asumsi" rows="2" class="form-control" placeholder="Contoh: Akses area kerja dan safety induction disediakan oleh pihak Customer">{{ old('asumsi', $snapshot['asumsi'] ?? '') }}</textarea>
+        <label class="form-label">Asumsi / Cost Scope</label>
+        <textarea name="asumsi" rows="3" class="form-control" placeholder="Default PDF: Include equipment during testing, Operator, Accommodation, transportation during the work period, and a test report.">{{ old('asumsi', $snapshot['asumsi'] ?? '') }}</textarea>
     </div>
     <div class="col-md-6">
-        <label class="form-label">Exclusion</label>
-        <textarea name="exclusion" rows="2" class="form-control" placeholder="Contoh: Tidak termasuk biaya akomodasi, transportasi luar kota, dan PPN 11%">{{ old('exclusion', $snapshot['exclusion'] ?? '') }}</textarea>
+        <label class="form-label">Exclusion / Other Conditions</label>
+        <textarea name="exclusion" rows="2" class="form-control" placeholder="Kosongkan untuk menggunakan Other Conditions standar pada PDF">{{ old('exclusion', $snapshot['exclusion'] ?? '') }}</textarea>
+    </div>
+    <div class="col-md-6">
+        <label class="form-label">Detail Testing Item <small class="text-muted fw-normal">(Opsional — tampil di Bagian 3 PDF)</small></label>
+        <textarea name="detail_testing_item" rows="2" class="form-control" placeholder="Rincian teknis item pengujian / metode tes jika ada...">{{ old('detail_testing_item', $snapshot['detail_testing_item'] ?? '') }}</textarea>
     </div>
 </div>
 
@@ -169,107 +184,6 @@
             @endforeach
         </tbody>
     </table>
-</div>
-
-<h5 class="fw-bold mb-2">3. Rencana Pelaksanaan Proyek</h5>
-<div class="row g-3 mb-4">
-    <div class="col-md-3">
-        <label class="form-label fw-semibold">Tanggal Mulai <span class="text-danger">*</span></label>
-        <div class="input-group">
-            <span class="input-group-text date-picker-trigger" style="cursor:pointer;" title="Pilih tanggal"><i class="bi bi-calendar3"></i></span>
-            <input type="date" name="tgl_mulai" class="form-control" value="{{ old('tgl_mulai', $rencana['tgl_mulai'] ?? '') }}" required>
-        </div>
-    </div>
-    <div class="col-md-3">
-        <label class="form-label fw-semibold">Tanggal Selesai <span class="text-danger">*</span></label>
-        <div class="input-group">
-            <span class="input-group-text date-picker-trigger" style="cursor:pointer;" title="Pilih tanggal"><i class="bi bi-calendar3"></i></span>
-            <input type="date" name="tgl_selesai" class="form-control" value="{{ old('tgl_selesai', $rencana['tgl_selesai'] ?? '') }}" required>
-        </div>
-    </div>
-    <div class="col-md-3">
-        <label class="form-label fw-semibold">Jatuh Tempo Kontrak <span class="text-danger">*</span></label>
-        <div class="input-group">
-            <span class="input-group-text date-picker-trigger" style="cursor:pointer;" title="Pilih tanggal"><i class="bi bi-calendar-check"></i></span>
-            <input type="date" name="tgl_jatuh_tempo_kontrak" class="form-control" value="{{ old('tgl_jatuh_tempo_kontrak', $rencana['tgl_jatuh_tempo_kontrak'] ?? '') }}" required>
-        </div>
-    </div>
-    <div class="col-md-3">
-        <label class="form-label fw-semibold">Deadline Laporan <span class="text-danger">*</span></label>
-        <div class="input-group">
-            <span class="input-group-text date-picker-trigger" style="cursor:pointer;" title="Pilih tanggal"><i class="bi bi-calendar-x"></i></span>
-            <input type="date" name="deadline_laporan" class="form-control" value="{{ old('deadline_laporan', $rencana['deadline_laporan'] ?? '') }}" required>
-        </div>
-    </div>
-    <div class="col-md-4">
-        <label class="form-label fw-semibold">PIC Pelaksana <span class="text-danger">*</span></label>
-        <select name="pic_id" class="form-select" data-searchable-select data-search-placeholder="Cari nama atau role PIC..." data-error-text="Pilih PIC Pelaksana terlebih dahulu." required>
-            <option value="">-- Pilih PIC --</option>
-            @foreach($pics as $pic)
-                <option value="{{ $pic->id }}" @selected((int) old('pic_id', $rencana['pic_id'] ?? 0) === $pic->id)>{{ $pic->name }} ({{ $pic->role }})</option>
-            @endforeach
-        </select>
-    </div>
-    <div class="col-md-4">
-        <label class="form-label fw-semibold">Staff Ditugaskan <span class="text-danger">*</span></label>
-        <div id="staff-multiselect" class="position-relative">
-            <div id="staff-dropdown-toggle" role="button" tabindex="0" aria-expanded="false"
-                class="form-select text-start d-flex align-items-center flex-wrap gap-1"
-                style="min-height: 38px; height: auto; padding-right: 2.25rem; cursor: pointer; background-color: #fff;">
-                <span id="staff-selected-container" class="d-flex flex-wrap align-items-center gap-1 flex-grow-1">
-                    <span class="text-muted">-- Pilih Staff Ditugaskan --</span>
-                </span>
-            </div>
-
-            <div id="staff-dropdown-menu"
-                class="position-absolute start-0 end-0 mt-1 bg-white border rounded shadow-sm d-none"
-                style="z-index: 1050;">
-                <div class="p-2 border-bottom bg-light">
-                    <div class="input-group input-group-sm">
-                        <span class="input-group-text bg-white border-end-0">
-                            <i class="bi bi-search text-muted"></i>
-                        </span>
-                        <input type="text" id="staff-search-input"
-                            class="form-control border-start-0 ps-0"
-                            placeholder="Cari nama atau role staff..."
-                            autocomplete="off">
-                    </div>
-                    <div class="d-flex justify-content-between align-items-center mt-1 px-1" style="font-size: 11px;">
-                        <span id="staff-selected-count" class="text-muted">0 staff dipilih</span>
-                        <button type="button" id="staff-clear-all" class="btn btn-link btn-sm p-0 text-decoration-none d-none" style="font-size: 11px;">
-                            Hapus semua
-                        </button>
-                    </div>
-                </div>
-
-                <div id="staff-checkbox-box" style="max-height: 210px; overflow-y: auto;">
-                    @foreach($staffs as $st)
-                    <label class="staff-option-item align-items-center gap-2 px-3 py-2 border-bottom mb-0 user-select-none"
-                        data-search="{{ strtolower($st->name . ' ' . $st->role) }}"
-                        style="display: flex; cursor: pointer; font-size: 13.5px; transition: background .12s;"
-                        onmouseover="this.style.background='#F3F4F6'"
-                        onmouseout="this.style.background=''">
-                        <input type="checkbox" name="staff_ids[]" value="{{ $st->id }}"
-                            data-name="{{ $st->name }}"
-                            data-role="{{ $st->role }}"
-                            class="form-check-input mt-0 staff-checkbox"
-                            {{ in_array($st->id, $selectedStaff, true) ? 'checked' : '' }}>
-                        <span class="text-truncate">{{ $st->name }}</span>
-                        <span class="ms-auto badge bg-light text-dark border" style="font-size: 10px;">{{ $st->role }}</span>
-                    </label>
-                    @endforeach
-                    <div id="staff-empty-search" class="px-3 py-3 text-center text-muted small {{ $staffs->isEmpty() ? '' : 'd-none' }}">
-                        {{ $staffs->isEmpty() ? 'Belum ada data staff.' : 'Staff tidak ditemukan.' }}
-                    </div>
-                </div>
-            </div>
-        </div>
-        <div id="staff-error" class="text-danger small mt-1 d-none">Pilih minimal 1 Staff yang ditugaskan.</div>
-    </div>
-    <div class="col-md-4">
-        <label class="form-label fw-semibold">Alat Uji Digunakan <span class="text-danger">*</span></label>
-        <textarea name="alat_uji" rows="3" class="form-control" placeholder="Contoh: Digital Multimeter (2 unit), Insulation Tester (1 unit)" required>{{ old('alat_uji', $rencana['alat_uji'] ?? '') }}</textarea>
-    </div>
 </div>
 
 @push('scripts')
@@ -649,165 +563,7 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     });
 
-    // Searchable multi-select dropdown untuk Staff Ditugaskan
-    const staffMultiselect = document.getElementById('staff-multiselect');
-    const staffToggle = document.getElementById('staff-dropdown-toggle');
-    const staffMenu = document.getElementById('staff-dropdown-menu');
-    const staffSearchInput = document.getElementById('staff-search-input');
-    const staffSelectedContainer = document.getElementById('staff-selected-container');
-    const staffSelectedCount = document.getElementById('staff-selected-count');
-    const staffClearAll = document.getElementById('staff-clear-all');
-    const staffEmptySearch = document.getElementById('staff-empty-search');
-    const staffOptionItems = Array.from(document.querySelectorAll('#staff-checkbox-box .staff-option-item'));
-    const staffCheckboxes = Array.from(document.querySelectorAll('#staff-checkbox-box .staff-checkbox'));
-
-    function renderStaffSelection() {
-        if (!staffSelectedContainer) return;
-        const checked = staffCheckboxes.filter(cb => cb.checked);
-        staffSelectedContainer.innerHTML = '';
-
-        if (checked.length === 0) {
-            const placeholder = document.createElement('span');
-            placeholder.className = 'text-muted';
-            placeholder.textContent = '-- Pilih Staff Ditugaskan --';
-            staffSelectedContainer.appendChild(placeholder);
-        } else {
-            checked.forEach(function (cb) {
-                const chip = document.createElement('span');
-                chip.className = 'badge bg-dark text-white d-inline-flex align-items-center gap-1 fw-normal';
-                chip.style.fontSize = '12px';
-                chip.style.padding = '4px 8px';
-
-                const label = document.createElement('span');
-                label.textContent = cb.dataset.name || 'Staff';
-
-                const removeBtn = document.createElement('span');
-                removeBtn.setAttribute('role', 'button');
-                removeBtn.setAttribute('tabindex', '0');
-                removeBtn.setAttribute('title', 'Hapus ' + (cb.dataset.name || 'Staff'));
-                removeBtn.style.cursor = 'pointer';
-                removeBtn.style.lineHeight = '1';
-                removeBtn.style.fontWeight = '700';
-                removeBtn.className = 'ms-1';
-                removeBtn.textContent = '×';
-
-                const uncheckStaff = function (ev) {
-                    ev.stopPropagation();
-                    ev.preventDefault();
-                    cb.checked = false;
-                    renderStaffSelection();
-                };
-                removeBtn.addEventListener('click', uncheckStaff);
-                removeBtn.addEventListener('keydown', function (ev) {
-                    if (ev.key === 'Enter' || ev.key === ' ') {
-                        uncheckStaff(ev);
-                    }
-                });
-
-                chip.appendChild(label);
-                chip.appendChild(removeBtn);
-                staffSelectedContainer.appendChild(chip);
-            });
-        }
-
-        if (staffSelectedCount) {
-            staffSelectedCount.textContent = checked.length + ' staff dipilih';
-        }
-        if (staffClearAll) {
-            staffClearAll.classList.toggle('d-none', checked.length === 0);
-        }
-        if (checked.length > 0) {
-            document.getElementById('staff-error')?.classList.add('d-none');
-            staffToggle?.classList.remove('border-danger');
-        }
-    }
-
-    function setStaffMenuOpen(isOpen) {
-        if (!staffMenu || !staffToggle) return;
-        if (isOpen) {
-            closeAllSearchableMenus(staffMenu);
-        }
-        staffMenu.classList.toggle('d-none', !isOpen);
-        staffToggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
-        if (isOpen && staffSearchInput) {
-            setTimeout(function () {
-                staffSearchInput.focus();
-            }, 0);
-        }
-    }
-
-    if (staffToggle && staffMenu) {
-        searchableClosers.push({
-            menu: staffMenu,
-            close: function () { setStaffMenuOpen(false); }
-        });
-
-        staffToggle.addEventListener('click', function () {
-            const isCurrentlyOpen = !staffMenu.classList.contains('d-none');
-            setStaffMenuOpen(!isCurrentlyOpen);
-        });
-
-        staffToggle.addEventListener('keydown', function (e) {
-            if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                const isCurrentlyOpen = !staffMenu.classList.contains('d-none');
-                setStaffMenuOpen(!isCurrentlyOpen);
-            } else if (e.key === 'Escape') {
-                setStaffMenuOpen(false);
-            }
-        });
-
-        document.addEventListener('click', function (e) {
-            if (staffMultiselect && !staffMultiselect.contains(e.target)) {
-                setStaffMenuOpen(false);
-            }
-        });
-    }
-
-    if (staffSearchInput) {
-        staffSearchInput.addEventListener('keydown', function (e) {
-            if (e.key === 'Enter') {
-                e.preventDefault();
-            } else if (e.key === 'Escape') {
-                setStaffMenuOpen(false);
-                staffToggle?.focus();
-            }
-        });
-
-        staffSearchInput.addEventListener('input', function () {
-            const query = staffSearchInput.value.trim().toLowerCase();
-            let visibleCount = 0;
-
-            staffOptionItems.forEach(function (item) {
-                const haystack = item.dataset.search || '';
-                const matched = query === '' || haystack.includes(query);
-                item.style.display = matched ? 'flex' : 'none';
-                if (matched) visibleCount++;
-            });
-
-            if (staffEmptySearch) {
-                staffEmptySearch.classList.toggle('d-none', visibleCount > 0);
-            }
-        });
-    }
-
-    staffCheckboxes.forEach(function (cb) {
-        cb.addEventListener('change', renderStaffSelection);
-    });
-
-    if (staffClearAll) {
-        staffClearAll.addEventListener('click', function () {
-            staffCheckboxes.forEach(function (cb) {
-                cb.checked = false;
-            });
-            renderStaffSelection();
-            staffSearchInput?.focus();
-        });
-    }
-
-    renderStaffSelection();
-
-    // Validasi wajib pilih pada PIC dan Staff sebelum submit
+    // Validasi wajib pilih pada Sales (Supervisor) sebelum submit
     const form = tbody.closest('form');
     if (form) {
         form.addEventListener('submit', function (e) {
@@ -818,14 +574,6 @@ document.addEventListener('DOMContentLoaded', function () {
                     firstInvalidEl = validator.el;
                 }
             });
-
-            const staffOk = form.querySelectorAll('input[name="staff_ids[]"]:checked').length > 0;
-            document.getElementById('staff-error')?.classList.toggle('d-none', staffOk);
-            staffToggle?.classList.toggle('border-danger', !staffOk);
-
-            if (!staffOk && !firstInvalidEl) {
-                firstInvalidEl = staffToggle;
-            }
 
             if (firstInvalidEl) {
                 e.preventDefault();

@@ -2,13 +2,8 @@
     <nav class="navbar navbar-expand-lg navbar-dark bg-[#111111] py-2" style="background-color: #111111 !important; border-bottom: 1px solid #222222;">
         <div class="container-fluid px-lg-4">
             <!-- Brand Logo (Architectural Precision) -->
-            <a class="navbar-brand d-flex align-items-center gap-2 text-decoration-none" href="{{ route('dashboard') }}">
-                <span class="d-inline-flex align-items-center justify-content-center bg-white text-dark fw-bold font-mono-tech px-2 py-1" style="font-size: 0.85rem; letter-spacing: 0.05em;">
-                    TD
-                </span>
-                <span class="fw-bold tracking-tight text-white text-uppercase" style="font-size: 1.05rem; letter-spacing: 0.02em;">
-                    Techno Drive<span style="color: var(--accent-orange);">.</span>
-                </span>
+            <a class="navbar-brand d-flex align-items-center text-decoration-none" href="{{ route('dashboard') }}">
+                <img src="{{ asset('img/logo_technodrives.png') }}" alt="Technodrives" style="height: 28px; width: auto; display: block;">
             </a>
 
             <!-- Mobile Toggler -->
@@ -90,11 +85,6 @@
                                    style="{{ request()->routeIs('projects.index') ? 'border-color: var(--accent-orange) !important;' : '' }} font-size: 0.78rem;"
                                    href="{{ route('projects.index') }}">
                                     02 // Data Proyek
-                                </a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link text-uppercase font-mono-tech px-3 text-white-50" href="{{ route('projects.index') }}" style="font-size: 0.78rem;">
-                                    03 // Verifikasi SPK
                                 </a>
                             </li>
                         @endif

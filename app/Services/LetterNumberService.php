@@ -2,34 +2,11 @@
 
 namespace App\Services;
 
-use App\Models\Spk;
 use App\Models\PurchaseOrder; // <-- Import model PurchaseOrder
 use Carbon\Carbon;
 
 class LetterNumberService
 {
-    // Generator untuk SPK
-    public static function generateSpkNumber()
-    {
-        $year = Carbon::now()->format('Y');
-        $romanMonth = self::toRoman(Carbon::now()->format('n'));
-        
-        $latestSpk = Spk::whereYear('created_at', $year)
-                        ->orderBy('id', 'desc')
-                        ->first();
-
-        $nextNumber = 1;
-        if ($latestSpk) {
-            $parts = explode('/', $latestSpk->no_spk);
-            if (isset($parts[0]) && is_numeric($parts[0])) {
-                $nextNumber = intval($parts[0]) + 1;
-            }
-        }
-
-        $formattedNumber = str_pad($nextNumber, 3, '0', STR_PAD_LEFT);
-        return "{$formattedNumber}/TD/SPK/{$romanMonth}/{$year}";
-    }
-
     // Generator untuk PO (Purchase Order)
     public static function generatePoNumber()
     {

@@ -156,7 +156,7 @@
                                 <tr>
                                     <td class="ps-3">
                                         <span class="font-mono-tech fw-bold" style="color: var(--accent-orange); font-size:12px;">
-                                            PRJ-{{ str_pad($project->id, 4, '0', STR_PAD_LEFT) }}
+                                            {{ $project->kode }}
                                         </span>
                                     </td>
                                     <td>

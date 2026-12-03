@@ -6,6 +6,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\StaffController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\QuotationController;
+use App\Http\Controllers\ArchiveController;
 use App\Http\Controllers\Auth\GoogleAuthController;
 
 // Halaman Login Publik
@@ -88,6 +89,24 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/quotations', [QuotationController::class, 'index'])->name('quotations.index');
         Route::get('/quotations/{quotation}', [QuotationController::class, 'show'])->name('quotations.show');
         Route::get('/quotations/{quotation}/pdf/{version?}', [QuotationController::class, 'downloadPdf'])->name('quotations.pdf');
+
+        // Arsip PO & BAST (Supervisor & Director dapat melihat & view inline)
+        Route::get('/arsip/po', [ArchiveController::class, 'index'])->defaults('type', 'po')->name('archives.po.index');
+        Route::get('/arsip/bast', [ArchiveController::class, 'index'])->defaults('type', 'bast')->name('archives.bast.index');
+        Route::get('/arsip/{type}/{archive}', [ArchiveController::class, 'show'])
+            ->whereIn('type', ['po', 'bast'])
+            ->whereNumber('archive')
+            ->name('archives.show');
+    });
+
+    // --- ARSIP PO & BAST: UPLOAD (Khusus Supervisor) ---
+    Route::middleware(['role:Supervisor,supervisor'])->group(function () {
+        Route::get('/arsip/{type}/create', [ArchiveController::class, 'create'])
+            ->whereIn('type', ['po', 'bast'])
+            ->name('archives.create');
+        Route::post('/arsip/{type}', [ArchiveController::class, 'store'])
+            ->whereIn('type', ['po', 'bast'])
+            ->name('archives.store');
     });
 
 });

@@ -7,14 +7,15 @@ use App\Models\Project;
 use App\Models\Quotation;
 use App\Models\User;
 use App\Notifications\ActivityNotification;
+use Carbon\Carbon;
 use DomainException;
 use Illuminate\Support\Facades\DB;
 
 class ProjectConversionService
 {
-    public function convert(Quotation $quotation, User $actor): Project
+    public function convert(Quotation $quotation, User $actor, array $plan = []): Project
     {
-        return DB::transaction(function () use ($quotation, $actor) {
+        return DB::transaction(function () use ($quotation, $actor, $plan) {
             // Lock baris quotation agar tidak ada konversi ganda
             $quotation = Quotation::whereKey($quotation->id)->lockForUpdate()->firstOrFail();
 
@@ -31,39 +32,48 @@ class ProjectConversionService
 
             $version = $quotation->versions()->orderByDesc('version_no')->firstOrFail();
             $snapshot = $version->snapshot ?? [];
-            $rencana = $snapshot['rencana'] ?? [];
+            $rencana = array_merge($snapshot['rencana'] ?? [], $plan);
 
-            // Guard: versi harus terkunci (sudah disetujui Director)
+            // Guard: versi harus terkunci
             if (! $version->locked_at) {
-                throw new DomainException('Versi quotation belum terkunci (belum disetujui Director).');
+                throw new DomainException('Versi quotation belum terkunci.');
             }
 
             // Guard: data rencana wajib ada
             if (empty($rencana['tgl_mulai']) || empty($rencana['deadline_laporan']) || empty($rencana['tgl_jatuh_tempo_kontrak'])) {
-                throw new DomainException('Rencana pelaksanaan (tanggal mulai, deadline laporan, jatuh tempo kontrak) belum lengkap di versi quotation.');
+                throw new DomainException('Jadwal proyek (tanggal mulai, deadline laporan, jatuh tempo kontrak) wajib diisi.');
             }
 
-            $staffIds = array_map('intval', $rencana['staff_ids'] ?? []);
+            $staffIds = array_values(array_unique(array_map('intval', $rencana['staff_ids'] ?? [])));
 
             // Guard: minimal 1 staff dengan role Staff
-            if (! empty($staffIds)) {
-                $validStaff = User::whereIn('id', $staffIds)
-                    ->whereIn('role', ['Staff', 'staff'])
-                    ->count();
-                if ($validStaff === 0) {
-                    throw new DomainException('Tidak ada Staff yang valid ditugaskan pada rencana pelaksanaan quotation ini.');
+            if (empty($staffIds) || User::whereIn('id', $staffIds)->whereIn('role', ['Staff', 'staff'])->count() === 0) {
+                throw new DomainException('Pilih minimal 1 Staff yang valid untuk ditugaskan pada proyek ini.');
+            }
+
+            // Guard: staff tidak boleh masih memiliki kontrak aktif pada proyek lain di rentang tanggal tersebut
+            foreach ($staffIds as $staffId) {
+                $conflict = Project::conflictingActiveContractForStaff(
+                    $staffId,
+                    (string) $rencana['tgl_mulai'],
+                    (string) $rencana['tgl_jatuh_tempo_kontrak']
+                );
+                if ($conflict) {
+                    $staffName = User::find($staffId)?->name ?? "ID #{$staffId}";
+                    $endFormatted = Carbon::parse($conflict->tgl_jatuh_tempo_kontrak)->format('d/m/Y');
+                    throw new DomainException("Staff {$staffName} tidak dapat ditugaskan karena masih memiliki kontrak aktif pada proyek \"{$conflict->name}\" s/d {$endFormatted}.");
                 }
             }
 
-            // Buat project dari data versi terkunci
+            // Buat project dari data quotation dan rencana konversi
             $project = Project::create([
                 'quotation_id'            => $quotation->id,
                 'customer_name'           => $quotation->customer_name,
                 'end_user_name'           => $quotation->end_user_name,
                 'pic_id'                  => ! empty($rencana['pic_id']) ? (int) $rencana['pic_id'] : null,
                 'name'                    => $quotation->display_title,
-                'description'             => $snapshot['scope'] ?? null,
-                'alat_uji'                => $rencana['alat_uji'] ?? null,
+                'description'             => $quotation->keterangan ?: ($snapshot['detail_testing_item'] ?? null),
+                'alat_uji'                => null,
                 'progress_notes'          => null,
                 'tgl_mulai'               => $rencana['tgl_mulai'],
                 'tgl_selesai'             => $rencana['tgl_selesai'] ?? null,

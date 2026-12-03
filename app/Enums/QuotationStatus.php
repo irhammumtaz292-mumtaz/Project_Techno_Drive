@@ -4,7 +4,6 @@ namespace App\Enums;
 
 enum QuotationStatus: string
 {
-    case SCOPE = 'scope';
     case DRAFT = 'draft';
     case MENUNGGU_APPROVAL = 'menunggu_approval';
     case DEAL = 'deal';
@@ -15,7 +14,6 @@ enum QuotationStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::SCOPE => 'Analisis Scope',
             self::DRAFT => 'Draft Siap Submit',
             self::MENUNGGU_APPROVAL => 'Menunggu Approval Director',
             self::DEAL => 'Deal (Siap Konversi)',
@@ -28,7 +26,6 @@ enum QuotationStatus: string
     public function badgeClass(): string
     {
         return match ($this) {
-            self::SCOPE => 'bg-warning text-dark',
             self::DRAFT => 'bg-info text-dark',
             self::MENUNGGU_APPROVAL => 'bg-primary text-white',
             self::DEAL => 'bg-success text-white',
@@ -44,7 +41,6 @@ enum QuotationStatus: string
     public function allowedTransitions(): array
     {
         return match ($this) {
-            self::SCOPE => [self::DRAFT, self::MENUNGGU_APPROVAL, self::CLOSED_LOST, self::EXPIRED],
             self::DRAFT => [self::MENUNGGU_APPROVAL, self::CLOSED_LOST, self::EXPIRED],
             self::MENUNGGU_APPROVAL => [self::DEAL, self::DRAFT, self::EXPIRED],
             self::DEAL => [self::DRAFT, self::CONVERTED, self::CLOSED_LOST],

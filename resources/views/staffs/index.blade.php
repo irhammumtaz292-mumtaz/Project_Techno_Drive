@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'Kelola Akun & Staff')
-@section('page-title', 'Kelola Akun & Staff')
+@section('title', 'Data User')
+@section('page-title', 'Data User')
 
 @section('breadcrumb-actions')
     <a href="{{ route('staffs.create') }}" class="btn-td-primary">
@@ -33,7 +33,7 @@
             <div class="col-12">
                 <div class="product-status-wrap">
                     <div class="td-section-label">[ MANAJEMEN SDM // PENGGUNA SISTEM ]</div>
-                    <h4>Daftar Seluruh Pengguna &amp; Staff</h4>
+                    <h4>Daftar Seluruh User</h4>
                    
 
                     <div class="table-responsive mt-3">
@@ -70,7 +70,7 @@
                                     </td>
                                     <td class="text-end pe-3">
                                         <div class="d-inline-flex gap-1">
-                                            <a href="{{ route('staffs.edit', $u->id) }}" class="pd-setting-ed" title="Edit Akun Staff">
+                                            <a href="{{ route('staffs.edit', $u->id) }}" class="pd-setting-ed" title="Edit Akun User">
                                                 <i class="bi bi-pencil-square"></i>
                                                 <span>Edit</span>
                                             </a>

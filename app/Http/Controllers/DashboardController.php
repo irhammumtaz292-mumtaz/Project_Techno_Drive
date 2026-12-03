@@ -40,11 +40,13 @@ class DashboardController extends Controller
 
         if ($isStaffOnly) {
             $recentProjects = $user->projects()
+                ->with('quotation')
                 ->latest('projects.created_at')
                 ->take(5)
                 ->get();
         } else {
-            $recentProjects = Project::latest()
+            $recentProjects = Project::with('quotation')
+                ->latest()
                 ->take(5)
                 ->get();
         }

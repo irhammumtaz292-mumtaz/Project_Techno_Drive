@@ -25,7 +25,16 @@
         <div class="row">
             <div class="col-12">
                 <div class="product-status-wrap">
-                    <h4>Daftar Seluruh Proyek &amp; Pekerjaan Teknik</h4>
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-2">
+                        <h4 class="mb-0">Daftar Seluruh Proyek &amp; Pekerjaan Teknik</h4>
+                        <form method="GET" action="{{ route('projects.index') }}" class="d-flex gap-2">
+                            <input type="text" name="q" value="{{ request('q') }}" class="form-control form-control-sm" placeholder="Cari kode / proyek / customer..." style="width: 250px;">
+                            <button type="submit" class="btn btn-sm btn-dark">Cari</button>
+                            @if(request()->filled('q'))
+                                <a href="{{ route('projects.index') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
+                            @endif
+                        </form>
+                    </div>
 
 
                     <div class="table-responsive mt-3">
@@ -51,7 +60,7 @@
                                     </td>
                                     <td>
                                         <span class="font-mono-tech fw-bold" style="color: var(--accent-orange); font-size:12.5px;">
-                                            PRJ-{{ str_pad($project->id, 4, '0', STR_PAD_LEFT) }}
+                                            {{ $project->kode }}
                                         </span>
                                     </td>
                                     <td>

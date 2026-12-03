@@ -9,8 +9,8 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
     <!-- Favicon -->
-    <link rel="icon" type="image/png" href="{{ asset('img/logo_TD.png') }}?v={{ time() }}">
-    <link rel="shortcut icon" type="image/png" href="{{ asset('img/logo_TD.png') }}?v={{ time() }}">
+    <link rel="icon" type="image/png" href="{{ asset('img/Icon_TD.png') }}?v={{ time() }}">
+    <link rel="shortcut icon" type="image/png" href="{{ asset('img/Icon_TD.png') }}?v={{ time() }}">
     <!-- Google Fonts: Plus Jakarta Sans (Heading/Logo) + Inter (Body/UI) -->
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 
@@ -48,10 +48,8 @@
         <nav id="sidebar">
             <!-- Sidebar Header & Brand Logo -->
             <div class="sidebar-header">
-                <a href="{{ route('dashboard') }}" class="d-flex align-items-center gap-2">
-                    <span class="main-logo" style="font-size: 16px; font-weight: 800; color: var(--bg-white); letter-spacing: 1px; font-family: 'Plus Jakarta Sans', sans-serif;">
-                        TECHNO<span style="color: var(--accent-orange);">DRIVES</span>
-                    </span>
+                <a href="{{ route('dashboard') }}" class="d-flex align-items-center text-decoration-none">
+                    <img src="{{ asset('img/logo_technodrives.png') }}" alt="Technodrives" class="main-logo" style="height: 28px; width: auto; display: block;">
                 </a>
                 <strong style="font-size: 13px; color: var(--accent-orange); font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800;">TD</strong>
             </div>
@@ -102,14 +100,30 @@
                                 <span class="mini-click-non">Quotation</span>
                             </a>
                         </li>
+
+                        <!-- Arsip PO -->
+                        <li class="{{ request()->routeIs('archives.po.*') ? 'active mm-active' : '' }}">
+                            <a href="{{ route('archives.po.index') }}">
+                                <i class="bi bi-file-earmark-check"></i>
+                                <span class="mini-click-non">Arsip PO</span>
+                            </a>
+                        </li>
+
+                        <!-- Arsip BAST -->
+                        <li class="{{ request()->routeIs('archives.bast.*') ? 'active mm-active' : '' }}">
+                            <a href="{{ route('archives.bast.index') }}">
+                                <i class="bi bi-file-earmark-ruled"></i>
+                                <span class="mini-click-non">Arsip BAST</span>
+                            </a>
+                        </li>
                         @endif
 
                         @if(in_array($userRoleNorm, ['supervisor']))
-                        <!-- 03: Data Staff -->
+                        <!-- 03: Data User -->
                         <li class="{{ request()->routeIs('staffs.*') ? 'active mm-active' : '' }}">
                             <a href="{{ route('staffs.index') }}">
                                 <i class="bi bi-people"></i>
-                                <span class="mini-click-non">Data Staff</span>
+                                <span class="mini-click-non">Data User</span>
                             </a>
                         </li>
                         @endif
@@ -142,12 +156,6 @@
                         <button type="button" id="sidebarCollapse" class="me-3" title="Toggle Navigasi">
                             <i class="bi bi-list"></i>
                         </button>
-
-                        <!-- Search Bar -->
-                        <div class="nk-header-search d-none d-lg-block">
-                            <input type="text" class="nk-search-input" placeholder="Cari proyek...">
-                            <i class="bi bi-search nk-search-icon"></i>
-                        </div>
 
                         <!-- Right Control Icons -->
                         <div class="nk-header-right ms-auto d-flex align-items-center gap-3">
@@ -261,7 +269,7 @@
                 <div class="row align-items-center">
                     <div class="col-12 text-center">
                         <div class="footer-copy-right">
-                            <p class="mb-0">&copy; {{ date('Y') }} <strong>Techno Drives</strong>. Seluruh hak cipta dilindungi undang-undang.</p>
+                            <p class="mb-0">&copy; {{ date('Y') }} <strong>Technodrives</strong>. Seluruh hak cipta dilindungi undang-undang.</p>
                         </div>
                     </div>
                 </div>

@@ -34,21 +34,14 @@ class QuotationWorkflowTest extends TestCase
             'initial_code' => 'SPV',
             'tanggal_surat' => '12/03/2026',
             'customer_name' => 'PT Klien Uji',
+            'contact_person' => 'Bpk. Andi',
             'sales_id' => $this->supervisor->id,
             'end_user_name' => 'Site A Bekasi',
             'keterangan' => 'Penawaran pengujian motor listrik',
-            'scope' => 'Pengujian getaran dan isolasi',
             'termin' => 'DP 50%, Pelunasan 50%',
             'asumsi' => 'Akses lokasi tersedia',
             'exclusion' => 'Akomodasi',
             'ppn_mode' => 'exclude',
-            'pic_id' => $this->supervisor->id,
-            'staff_ids' => [$this->staff->id],
-            'alat_uji' => 'Oscilloscope Fluke 190 (1 unit)',
-            'tgl_mulai' => now()->addDays(5)->toDateString(),
-            'tgl_selesai' => now()->addDays(7)->toDateString(),
-            'tgl_jatuh_tempo_kontrak' => now()->addDays(15)->toDateString(),
-            'deadline_laporan' => now()->addDays(10)->toDateString(),
             'items' => [
                 [
                     'deskripsi' => 'Jasa Pengujian',
@@ -163,7 +156,7 @@ class QuotationWorkflowTest extends TestCase
             ->assertSessionHasErrors(['perihal', 'sales_id', 'tanggal_surat']);
     }
 
-    public function test_updating_unlocked_draft_updates_nomor_surat_segments_preserving_sequence(): void
+    public function test_updating_deal_quotation_keeps_nomor_surat_and_creates_locked_revision(): void
     {
         $this->actingAs($this->supervisor)
             ->post(route('quotations.store'), $this->validPayload())
@@ -171,6 +164,8 @@ class QuotationWorkflowTest extends TestCase
 
         $quotation = Quotation::firstOrFail();
         $this->assertSame('QTD/PTKLIEN/SPV/2612-001', $quotation->no_quotation);
+        $this->assertEquals(QuotationStatus::DEAL, $quotation->status);
+        $this->assertNotNull($quotation->latestVersion->locked_at);
 
         $this->actingAs($this->supervisor)
             ->put(route('quotations.update', $quotation), $this->validPayload([
@@ -181,129 +176,60 @@ class QuotationWorkflowTest extends TestCase
             ->assertRedirect(route('quotations.show', $quotation));
 
         $quotation->refresh();
-        $this->assertSame('QTD/PTBARU/DIR/2612-001', $quotation->no_quotation);
+        $this->assertSame('QTD/PTKLIEN/SPV/2612-001', $quotation->no_quotation);
+        $this->assertEquals(2, $quotation->latestVersion->version_no);
+        $this->assertNotNull($quotation->latestVersion->locked_at);
     }
 
-    public function test_full_valid_workflow_to_deal_and_locked_pdf(): void
+    public function test_quotation_immediately_visible_to_director_pdf_ready_and_staff_hidden_from_money_on_convert(): void
     {
-        // 1. Supervisor creates quotation -> directly Draft without verification panel
         $this->actingAs($this->supervisor)
             ->post(route('quotations.store'), $this->validPayload())
             ->assertRedirect();
 
         $quotation = Quotation::firstOrFail();
-        $this->assertEquals(QuotationStatus::DRAFT, $quotation->status);
-
-        $this->actingAs($this->supervisor)
-            ->get(route('quotations.show', $quotation))
-            ->assertOk()
-            ->assertDontSee('Panel Verifikasi');
-
-        // PDF blocked before locked
-        $this->actingAs($this->supervisor)
-            ->get(route('quotations.pdf', $quotation))
-            ->assertForbidden();
-
-        // 2. Supervisor submits for approval
-        $this->actingAs($this->supervisor)
-            ->post(route('quotations.submit', $quotation))
-            ->assertRedirect(route('quotations.show', $quotation));
-
-        $quotation->refresh();
-        $this->assertEquals(QuotationStatus::MENUNGGU_APPROVAL, $quotation->status);
-
-        // 3. Director approves -> Deal + locked version + PDF allowed
-        $this->actingAs($this->director)
-            ->post(route('quotations.approve', $quotation))
-            ->assertRedirect(route('quotations.show', $quotation));
-
-        $quotation->refresh();
         $this->assertEquals(QuotationStatus::DEAL, $quotation->status);
         $this->assertNotNull($quotation->latestVersion->locked_at);
 
-        $this->actingAs($this->supervisor)
+        // Director langsung dapat melihat quotation dan mengunduh PDF tanpa approval
+        $this->actingAs($this->director)
+            ->get(route('quotations.show', $quotation))
+            ->assertOk()
+            ->assertSee($quotation->no_quotation);
+
+        $this->actingAs($this->director)
             ->get(route('quotations.pdf', $quotation))
             ->assertOk();
 
         $this->actingAs($this->staff)
             ->get(route('quotations.pdf', $quotation))
             ->assertForbidden();
-    }
 
-    public function test_creator_cannot_approve_own_quotation(): void
-    {
+        // Konversi ke proyek dengan jadwal, PIC, dan Staff (Opsi A)
         $this->actingAs($this->supervisor)
-            ->post(route('quotations.store'), $this->validPayload())
+            ->post(route('quotations.convert', $quotation), [
+                'tgl_mulai' => now()->addDays(5)->toDateString(),
+                'tgl_selesai' => now()->addDays(7)->toDateString(),
+                'tgl_jatuh_tempo_kontrak' => now()->addDays(15)->toDateString(),
+                'deadline_laporan' => now()->addDays(10)->toDateString(),
+                'pic_id' => $this->supervisor->id,
+                'staff_ids' => [$this->staff->id],
+            ])
             ->assertRedirect();
 
-        $quotation = Quotation::firstOrFail();
-        $directorCreator = User::factory()->create(['role' => 'Director']);
-        $quotation->update(['created_by' => $directorCreator->id, 'status' => QuotationStatus::MENUNGGU_APPROVAL]);
+        $project = $quotation->fresh()->project;
+        $this->assertNotNull($project);
 
-        $this->actingAs($directorCreator)
-            ->post(route('quotations.approve', $quotation))
-            ->assertForbidden();
-    }
+        // Staff tidak melihat Nilai Pekerjaan; Supervisor & Director dapat melihat
+        $this->actingAs($this->staff)
+            ->get(route('projects.show', $project))
+            ->assertOk()
+            ->assertDontSee('NILAI PEKERJAAN');
 
-    public function test_updating_deal_quotation_creates_new_draft_version_for_reapproval(): void
-    {
-        $this->actingAs($this->supervisor)
-            ->post(route('quotations.store'), $this->validPayload())
-            ->assertRedirect();
-
-        $quotation = Quotation::firstOrFail();
-
-        $this->actingAs($this->supervisor)->post(route('quotations.submit', $quotation));
-        $this->actingAs($this->director)->post(route('quotations.approve', $quotation));
-
-        $quotation->refresh();
-        $this->assertEquals(QuotationStatus::DEAL, $quotation->status);
-        $this->assertEquals(1, $quotation->latestVersion->version_no);
-
-        // Supervisor revises price -> creates unlocked v2 in DRAFT status
-        $revised = $this->validPayload([
-            'items' => [
-                [
-                    'deskripsi' => 'Jasa Pengujian Revisi',
-                    'qty' => 2,
-                    'satuan' => 'unit',
-                    'harga_satuan' => 6000000,
-                    'biaya_satuan' => 3000000,
-                ],
-            ],
-        ]);
-
-        $this->actingAs($this->supervisor)
-            ->put(route('quotations.update', $quotation), $revised)
-            ->assertRedirect(route('quotations.show', $quotation));
-
-        $quotation->refresh();
-        $this->assertEquals(QuotationStatus::DRAFT, $quotation->status);
-        $this->assertEquals(2, $quotation->latestVersion->version_no);
-        $this->assertNull($quotation->latestVersion->locked_at);
-    }
-
-    public function test_submit_blocked_when_margin_below_minimum(): void
-    {
-        // Margin 5% (below 10% config)
-        $lowMarginPayload = $this->validPayload([
-            'items' => [
-                [
-                    'deskripsi' => 'Margin Rendah',
-                    'qty' => 1,
-                    'satuan' => 'lot',
-                    'harga_satuan' => 1000000,
-                    'biaya_satuan' => 950000,
-                ],
-            ],
-        ]);
-
-        $this->actingAs($this->supervisor)->post(route('quotations.store'), $lowMarginPayload);
-        $quotation = Quotation::firstOrFail();
-
-        $this->actingAs($this->supervisor)
-            ->post(route('quotations.submit', $quotation))
-            ->assertSessionHas('error');
+        $this->actingAs($this->director)
+            ->get(route('projects.show', $project))
+            ->assertOk()
+            ->assertSee('NILAI PEKERJAAN');
     }
 
     public function test_deeply_negative_and_extreme_margin_percent_is_stored_safely(): void
