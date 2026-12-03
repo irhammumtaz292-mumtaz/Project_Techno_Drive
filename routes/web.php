@@ -6,11 +6,20 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\StaffController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\QuotationController;
+use App\Http\Controllers\Auth\GoogleAuthController;
 
 // Halaman Login Publik
-Route::get('/', [AuthController::class, 'showLoginForm'])->name('login');
-Route::post('/login', [AuthController::class, 'login'])->name('login.post');
+// Halaman Login Publik (Hanya via Google OAuth)
+Route::middleware(['guest'])->group(function () {
+    Route::get('/', [AuthController::class, 'showLoginForm'])->name('login');
+    Route::get('/auth/google', [GoogleAuthController::class, 'redirect'])->name('google.login');
+    Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback'])->name('google.callback');
+});
+
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout')->middleware('auth');
+
+// === AREA UTAMA (HARUS LOGIN) ===
+// (Biarkan seluruh kode di dalam Route::middleware(['auth'])->group(...) tetap sama seperti aslinya)
 
 // === AREA UTAMA (HARUS LOGIN) ===
 Route::middleware(['auth'])->group(function () {

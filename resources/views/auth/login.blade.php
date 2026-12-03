@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="icon" type="image/png" href="{{ asset('img/logo_TD.png') }}?v={{ time() }}">
     <link rel="shortcut icon" type="image/png" href="{{ asset('img/logo_TD.png') }}?v={{ time() }}">   
-     <!-- Google Fonts: Plus Jakarta Sans (Heading/Logo) + Inter (Body/UI) -->
+    <!-- Google Fonts: Plus Jakarta Sans (Heading/Logo) + Inter (Body/UI) -->
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
@@ -46,40 +46,22 @@
             letter-spacing: 0.08em;
             font-weight: 500;
         }
-        .nk-auth-card .form-control {
-            background: #111111;
-            border: 1px solid #333333;
-            color: #FFFFFF;
-            border-radius: 3px;
-            padding: 10px 14px;
-            font-size: 14px;
-            font-family: 'Inter', sans-serif;
-        }
-        .nk-auth-card .form-control:focus {
-            border-color: #FF5500;
-            box-shadow: 0 0 0 2px rgba(255,85,0,0.2);
-            background: #111111;
-            color: #FFFFFF;
-        }
-        .nk-auth-card .form-control::placeholder { color: #555555; }
-        .nk-auth-card .form-label {
-            color: #CCCCCC;
-            font-size: 13px;
-            font-weight: 500;
-            font-family: 'Inter', sans-serif;
-        }
         .btn-nk-primary {
             background: #FF5500;
             border: none;
             color: #FFFFFF;
             border-radius: 3px;
-            padding: 11px;
+            padding: 12px 16px;
             font-weight: 700;
             font-size: 14px;
             transition: all 0.2s;
             font-family: 'Inter', sans-serif;
             text-transform: uppercase;
             letter-spacing: 0.04em;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            text-decoration: none;
         }
         .btn-nk-primary:hover { background: #FFFFFF; color: #111111; }
         .nk-auth-footer {
@@ -96,13 +78,10 @@
             padding: 10px 14px;
             font-family: 'Inter', sans-serif;
         }
-        .td-company-label {
-            font-family: 'Inter', sans-serif;
-            font-size: 11px;
-            text-transform: uppercase;
-            letter-spacing: 0.1em;
-            color: #555555;
-            margin-top: 24px;
+        .nk-auth-info {
+            font-size: 12px;
+            color: #888888;
+            line-height: 1.5;
         }
     </style>
 </head>
@@ -130,25 +109,14 @@
             </div>
             @endif
 
-            <form action="{{ route('login.post') }}" method="POST" id="loginForm">
-                @csrf
-                <div class="mb-3 text-start">
-                    <label class="form-label" for="email">Username / Email</label>
-                    <input type="text" id="email" name="email" class="form-control"
-                        placeholder="Masukkan username atau email" required
-                        value="{{ old('email', old('username')) }}" autocomplete="username">
-                </div>
-                <div class="mb-4 text-start">
-                    <label class="form-label d-flex justify-content-between" for="password">
-                        Password
-                    </label>
-                    <input type="password" id="password" name="password" class="form-control"
-                        placeholder="Masukkan password" required autocomplete="current-password">
-                </div>
-                <button type="submit" class="btn btn-nk-primary w-100 mb-2">
-                    <i class="bi bi-box-arrow-in-right me-2"></i>Masuk ke Sistem
-                </button>
-            </form>
+            <div class="mt-2">
+                <a href="{{ route('google.login') }}" class="btn btn-nk-primary w-100 mb-3">
+                    <i class="bi bi-google me-2"></i>Masuk dengan Google
+                </a>
+                <p class="nk-auth-info mb-0">
+                    Gunakan akun Google resmi yang telah didaftarkan oleh Supervisor.
+                </p>
+            </div>
         </div>
 
         <div class="nk-auth-footer mt-2">
