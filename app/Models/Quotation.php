@@ -10,11 +10,24 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Quotation extends Model
 {
+    public const PERIHAL_OPTIONS = [
+        'QTD' => 'Quotation',
+        'LTD' => 'Letter',
+        'BATD' => 'Berita Acara',
+    ];
+
     protected $fillable = [
         'no_quotation',
+        'perihal',
+        'company_code',
+        'initial_code',
+        'tanggal_surat',
         'judul',
         'customer_name',
+        'sales_id',
+        'sales_name',
         'end_user_name',
+        'keterangan',
         'status',
         'valid_until',
         'total',
@@ -26,10 +39,32 @@ class Quotation extends Model
 
     protected $casts = [
         'status' => QuotationStatus::class,
+        'tanggal_surat' => 'date',
         'valid_until' => 'date',
         'total' => 'decimal:2',
         'approved_at' => 'datetime',
     ];
+
+    public function getPerihalLabelAttribute(): string
+    {
+        return self::PERIHAL_OPTIONS[$this->perihal] ?? (string) $this->perihal;
+    }
+
+    public function getDisplayTitleAttribute(): string
+    {
+        if (! empty($this->judul)) {
+            return $this->judul;
+        }
+
+        return $this->customer_name
+            ? "{$this->perihal_label} - {$this->customer_name}"
+            : $this->perihal_label;
+    }
+
+    public function sales(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'sales_id');
+    }
 
     public function creator(): BelongsTo
     {

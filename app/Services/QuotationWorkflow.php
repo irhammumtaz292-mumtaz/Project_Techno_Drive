@@ -23,17 +23,20 @@ class QuotationWorkflow
     {
         return DB::transaction(function () use ($actor, $data) {
             [$snapshot, $total, $marginPercent] = $this->buildSnapshotAndTotals($data);
+            $header = $this->resolveHeaderAttributes($actor, $data);
 
-            $quotation = Quotation::create([
-                'no_quotation' => $this->numberService->nextNumber(),
-                'judul' => $data['judul'],
-                'customer_name' => $data['customer_name'],
-                'end_user_name' => $data['end_user_name'],
+            $quotation = Quotation::create(array_merge($header, [
+                'no_quotation' => $this->numberService->nextNumber(
+                    $header['perihal'],
+                    $header['company_code'],
+                    $header['initial_code'],
+                    $header['tanggal_surat']
+                ),
                 'status' => QuotationStatus::DRAFT,
-                'valid_until' => $data['valid_until'] ?? Carbon::today()->addDays(config('quotation.valid_days', 30)),
+                'valid_until' => $data['valid_until'] ?? $header['tanggal_surat']->copy()->addDays((int) config('quotation.valid_days', 30)),
                 'total' => $total,
                 'created_by' => $actor->id,
-            ]);
+            ]));
 
             QuotationVersion::create([
                 'quotation_id' => $quotation->id,
@@ -61,14 +64,24 @@ class QuotationWorkflow
             $latest = $quotation->versions()->orderByDesc('version_no')->firstOrFail();
 
             [$newSnapshot, $newTotal, $newMargin] = $this->buildSnapshotAndTotals($data);
+            $header = $this->resolveHeaderAttributes($actor, $data);
+            $isNewVersion = $latest->isLocked() || $quotation->status === QuotationStatus::DEAL;
 
-            $quotation->update([
-                'judul' => $data['judul'],
-                'customer_name' => $data['customer_name'],
-                'end_user_name' => $data['end_user_name'],
+            $noQuotation = $isNewVersion
+                ? $quotation->no_quotation
+                : $this->numberService->rebuildNumber(
+                    $quotation->no_quotation,
+                    $header['perihal'],
+                    $header['company_code'],
+                    $header['initial_code'],
+                    $header['tanggal_surat']
+                );
+
+            $quotation->update(array_merge($header, [
+                'no_quotation' => $noQuotation,
                 'valid_until' => $data['valid_until'] ?? $quotation->valid_until,
                 'total' => $newTotal,
-            ]);
+            ]));
 
             $isNewVersion = $latest->isLocked() || $quotation->status === QuotationStatus::DEAL;
             if ($isNewVersion) {

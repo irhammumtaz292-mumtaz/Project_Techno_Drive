@@ -61,7 +61,7 @@ class ProjectConversionService
                 'customer_name'           => $quotation->customer_name,
                 'end_user_name'           => $quotation->end_user_name,
                 'pic_id'                  => ! empty($rencana['pic_id']) ? (int) $rencana['pic_id'] : null,
-                'name'                    => $quotation->judul,
+                'name'                    => $quotation->display_title,
                 'description'             => $snapshot['scope'] ?? null,
                 'alat_uji'                => $rencana['alat_uji'] ?? null,
                 'progress_notes'          => null,
