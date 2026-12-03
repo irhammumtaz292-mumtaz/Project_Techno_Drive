@@ -78,10 +78,11 @@
                 <div class="product-status-wrap mb-4">
                     <div class="d-flex justify-content-between align-items-start mb-3">
                         <div>
-                            <h4 class="mb-1">{{ $quotation->judul }}</h4>
+                            <h4 class="mb-1">{{ $quotation->perihal ?: 'QTD' }} : {{ $quotation->perihal_label }}</h4>
                             <small class="text-muted">
-                                Dibuat oleh {{ $quotation->creator->name ?? '-' }} &middot;
-                                Berlaku s/d {{ $quotation->valid_until?->format('d/m/Y') ?? '-' }}
+                                Nomor Surat: <span class="font-mono-tech fw-semibold">{{ $quotation->no_quotation }}</span> &middot;
+                                Tanggal: <span class="font-mono-tech">{{ $quotation->tanggal_surat?->format('m/d/Y') ?? ($quotation->created_at?->format('m/d/Y') ?? '-') }}</span> &middot;
+                                Dibuat oleh {{ $quotation->creator->name ?? '-' }}
                             </small>
                         </div>
                         @if($canEditStatus)
@@ -96,12 +97,32 @@
                     <table class="table-td-nalika mb-4">
                         <tbody>
                             <tr>
-                                <th style="width: 28%; background: var(--bg-offwhite) !important; color: var(--nk-text-secondary) !important;">CUSTOMER</th>
+                                <th style="width: 28%; background: var(--bg-offwhite) !important; color: var(--nk-text-secondary) !important;">NOMOR SURAT</th>
+                                <td class="font-mono-tech fw-bold">{{ $quotation->no_quotation }}</td>
+                            </tr>
+                            <tr>
+                                <th style="background: var(--bg-offwhite) !important; color: var(--nk-text-secondary) !important;">PERIHAL</th>
+                                <td>{{ $quotation->perihal ?: 'QTD' }} : {{ $quotation->perihal_label }}</td>
+                            </tr>
+                            <tr>
+                                <th style="background: var(--bg-offwhite) !important; color: var(--nk-text-secondary) !important;">TANGGAL (MM/DD/YYYY)</th>
+                                <td class="font-mono-tech">{{ $quotation->tanggal_surat?->format('m/d/Y') ?? ($quotation->created_at?->format('m/d/Y') ?? '-') }}</td>
+                            </tr>
+                            <tr>
+                                <th style="background: var(--bg-offwhite) !important; color: var(--nk-text-secondary) !important;">CUSTOMER</th>
                                 <td>{{ $quotation->customer_name ?: '-' }}</td>
+                            </tr>
+                            <tr>
+                                <th style="background: var(--bg-offwhite) !important; color: var(--nk-text-secondary) !important;">SALES (SUPERVISOR)</th>
+                                <td>{{ $quotation->sales_name ?: ($quotation->sales->name ?? '-') }}</td>
                             </tr>
                             <tr>
                                 <th style="background: var(--bg-offwhite) !important; color: var(--nk-text-secondary) !important;">END USER</th>
                                 <td>{{ $quotation->end_user_name ?: '-' }}</td>
+                            </tr>
+                            <tr>
+                                <th style="background: var(--bg-offwhite) !important; color: var(--nk-text-secondary) !important;">KETERANGAN</th>
+                                <td style="white-space: pre-line;">{{ $quotation->keterangan ?: '-' }}</td>
                             </tr>
                             <tr>
                                 <th style="background: var(--bg-offwhite) !important; color: var(--nk-text-secondary) !important;">SCOPE</th>

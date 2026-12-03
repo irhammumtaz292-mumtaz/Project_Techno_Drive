@@ -21,8 +21,12 @@ class ProjectCompletionTest extends TestCase
 
         $this->actingAs($supervisor)
             ->post(route('quotations.store'), [
-                'judul' => 'Uji Wajib',
+                'perihal' => 'QTD',
+                'company_code' => 'PTKLIEN',
+                'initial_code' => 'SPV',
+                'tanggal_surat' => '12/03/2026',
                 'customer_name' => 'PT Klien',
+                'sales_id' => $supervisor->id,
                 'end_user_name' => 'Site A',
                 'ppn_mode' => 'exclude',
                 'tgl_mulai' => now()->toDateString(),

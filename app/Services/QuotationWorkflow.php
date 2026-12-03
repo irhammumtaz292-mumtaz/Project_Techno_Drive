@@ -143,7 +143,7 @@ class QuotationWorkflow
             ActivityNotification::notifyRoles(
                 ['Director'],
                 'Menunggu Approval Quotation',
-                "{$quotation->no_quotation} ({$quotation->judul}) diajukan untuk approval.",
+                "{$quotation->no_quotation} ({$quotation->display_title}) diajukan untuk approval.",
                 route('quotations.show', $quotation),
                 $actor->id,
                 'bi-hourglass-split'
@@ -307,6 +307,54 @@ class QuotationWorkflow
         ];
 
         return [$snapshot, $total, $marginPercent];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function resolveHeaderAttributes(User $actor, array $data): array
+    {
+        $perihal = strtoupper(trim((string) ($data['perihal'] ?? 'QTD')));
+        if (! array_key_exists($perihal, Quotation::PERIHAL_OPTIONS)) {
+            $perihal = 'QTD';
+        }
+
+        $companyCode = preg_replace('/[^A-Z0-9_-]+/', '', strtoupper(trim((string) ($data['company_code'] ?? 'TD'))));
+        $companyCode = $companyCode !== '' ? $companyCode : 'TD';
+
+        $initialCode = preg_replace('/[^A-Z0-9_-]+/', '', strtoupper(trim((string) ($data['initial_code'] ?? ''))));
+        if ($initialCode === '') {
+            $initialCode = 'SPV';
+        }
+
+        $tanggalSurat = ! empty($data['tanggal_surat'])
+            ? Carbon::parse($data['tanggal_surat'])
+            : Carbon::today();
+
+        $salesUser = ! empty($data['sales_id']) ? User::find((int) $data['sales_id']) : null;
+        if (! $salesUser && $actor->hasRole('Supervisor')) {
+            $salesUser = $actor;
+        }
+        $salesName = $salesUser?->name ?? trim((string) ($data['sales_name'] ?? $actor->name));
+
+        $perihalLabel = Quotation::PERIHAL_OPTIONS[$perihal] ?? $perihal;
+        $judul = trim((string) ($data['judul'] ?? ''));
+        if ($judul === '') {
+            $judul = "{$perihalLabel} - {$data['customer_name']}";
+        }
+
+        return [
+            'perihal' => $perihal,
+            'company_code' => $companyCode,
+            'initial_code' => $initialCode,
+            'tanggal_surat' => $tanggalSurat,
+            'judul' => $judul,
+            'customer_name' => $data['customer_name'],
+            'sales_id' => $salesUser?->id,
+            'sales_name' => $salesName,
+            'end_user_name' => $data['end_user_name'],
+            'keterangan' => isset($data['keterangan']) ? trim((string) $data['keterangan']) : null,
+        ];
     }
 
     private function log(Quotation $quotation, User $actor, string $event, array $data = [], ?string $filePath = null): void

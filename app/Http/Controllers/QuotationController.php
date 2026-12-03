@@ -27,24 +27,36 @@ class QuotationController extends Controller
     {
         $this->authorize('viewAny', Quotation::class);
 
-        $query = Quotation::with(['creator', 'latestVersion'])
+        $query = Quotation::with(['creator', 'sales', 'latestVersion'])
             ->latest('id');
 
         if ($status = $request->query('status')) {
             $query->where('status', $status);
         }
 
+        if ($perihal = $request->query('perihal')) {
+            $query->where('perihal', $perihal);
+        }
+
         if ($search = trim((string) $request->query('q', ''))) {
             $query->where(function ($q) use ($search) {
                 $q->where('no_quotation', 'like', "%{$search}%")
+                    ->orWhere('perihal', 'like', "%{$search}%")
+                    ->orWhere('company_code', 'like', "%{$search}%")
+                    ->orWhere('initial_code', 'like', "%{$search}%")
+                    ->orWhere('customer_name', 'like', "%{$search}%")
+                    ->orWhere('sales_name', 'like', "%{$search}%")
+                    ->orWhere('end_user_name', 'like', "%{$search}%")
+                    ->orWhere('keterangan', 'like', "%{$search}%")
                     ->orWhere('judul', 'like', "%{$search}%");
             });
         }
 
         $quotations = $query->paginate(10)->withQueryString();
         $statuses = QuotationStatus::cases();
+        $perihalOptions = Quotation::PERIHAL_OPTIONS;
 
-        return view('quotations.index', compact('quotations', 'statuses'));
+        return view('quotations.index', compact('quotations', 'statuses', 'perihalOptions'));
     }
 
     public function create()
@@ -71,6 +83,7 @@ class QuotationController extends Controller
 
         $quotation->load([
             'creator',
+            'sales',
             'approver',
             'versions.creator',
             'logs.user',
@@ -221,7 +234,7 @@ class QuotationController extends Controller
         abort_unless($version && $version->quotation_id === $quotation->id, 404);
         abort_unless($version->isLocked(), 403, 'PDF hanya dapat dicetak untuk versi quotation yang sudah dikunci (approved).');
 
-        $quotation->load(['creator', 'approver']);
+        $quotation->load(['creator', 'sales', 'approver']);
         $safeNumber = str_replace(['/', '\\'], '-', $quotation->no_quotation);
 
         return Pdf::loadView('quotations.pdf', [
@@ -233,6 +246,8 @@ class QuotationController extends Controller
     private function formOptions(): array
     {
         return [
+            'perihalOptions' => Quotation::PERIHAL_OPTIONS,
+            'supervisors' => User::whereIn('role', ['Supervisor', 'supervisor'])->orderBy('name')->get(),
             'pics' => User::whereIn('role', ['Supervisor', 'supervisor', 'Staff', 'staff'])->orderBy('name')->get(),
             'staffs' => User::whereIn('role', ['Staff', 'staff'])->orderBy('name')->get(),
         ];

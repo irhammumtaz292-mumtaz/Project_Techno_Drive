@@ -22,15 +22,21 @@
 @endphp
 <div class="header">
     <div class="title">TECHNO DRIVES</div>
-    <div>QUOTATION RESMI &mdash; {{ $quotation->no_quotation }} (Versi {{ $version->version_no }})</div>
+    <div>{{ strtoupper($quotation->perihal_label) }} RESMI &mdash; {{ $quotation->no_quotation }} (Versi {{ $version->version_no }})</div>
 </div>
 
 <table class="meta">
     <tr>
-        <th style="width: 22%;">Judul Pekerjaan</th>
-        <td>{{ $quotation->judul }}</td>
-        <th style="width: 22%;">Berlaku Sampai</th>
-        <td>{{ $quotation->valid_until?->format('d/m/Y') ?? '-' }}</td>
+        <th style="width: 22%;">Nomor Surat</th>
+        <td>{{ $quotation->no_quotation }}</td>
+        <th style="width: 22%;">Tanggal</th>
+        <td>{{ $quotation->tanggal_surat?->format('m/d/Y') ?? ($quotation->created_at?->format('m/d/Y') ?? '-') }}</td>
+    </tr>
+    <tr>
+        <th>Perihal</th>
+        <td>{{ $quotation->perihal ?: 'QTD' }} : {{ $quotation->perihal_label }}</td>
+        <th>Sales (Supervisor)</th>
+        <td>{{ $quotation->sales_name ?: ($quotation->sales->name ?? '-') }}</td>
     </tr>
     <tr>
         <th>Customer</th>
@@ -39,10 +45,14 @@
         <td>{{ $quotation->end_user_name ?: '-' }}</td>
     </tr>
     <tr>
+        <th>Keterangan</th>
+        <td colspan="3">{{ $quotation->keterangan ?: '-' }}</td>
+    </tr>
+    <tr>
         <th>Disetujui Oleh</th>
         <td>{{ $quotation->approver->name ?? '-' }}</td>
         <th>Tanggal Kunci</th>
-        <td>{{ $version->locked_at?->format('d/m/Y H:i') ?? '-' }}</td>
+        <td>{{ $version->locked_at?->format('m/d/Y H:i') ?? '-' }}</td>
     </tr>
 </table>
 

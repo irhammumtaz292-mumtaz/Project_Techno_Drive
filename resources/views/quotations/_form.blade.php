@@ -5,6 +5,24 @@
         ['deskripsi' => '', 'qty' => 1, 'satuan' => 'lot', 'harga_satuan' => 0, 'biaya_satuan' => 0],
     ]);
     $selectedStaff = array_map('intval', old('staff_ids', $rencana['staff_ids'] ?? []));
+    $perihalChoices = $perihalOptions ?? \App\Models\Quotation::PERIHAL_OPTIONS;
+    $defaultPerihal = old('perihal', $quotation->perihal ?? 'QTD');
+    $defaultTanggalValue = old('tanggal_surat');
+    if ($defaultTanggalValue === null) {
+        $defaultTanggalValue = isset($quotation) && $quotation->tanggal_surat
+            ? $quotation->tanggal_surat->format('m/d/Y')
+            : now()->format('m/d/Y');
+    } elseif (preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $defaultTanggalValue)) {
+        $defaultTanggalValue = \Carbon\Carbon::parse($defaultTanggalValue)->format('m/d/Y');
+    }
+    $defaultPickerIso = now()->format('Y-m-d');
+    if (preg_match('/^(\d{2})\/(\d{2})\/(\d{4})$/', (string) $defaultTanggalValue, $dm)) {
+        if (checkdate((int) $dm[1], (int) $dm[2], (int) $dm[3])) {
+            $defaultPickerIso = "{$dm[3]}-{$dm[1]}-{$dm[2]}";
+        }
+    }
+    $defaultSalesId = (int) old('sales_id', $quotation->sales_id ?? (auth()->user()?->hasRole('Supervisor') ? auth()->id() : 0));
+    $isLockedRevision = isset($quotation) && ($quotation->latestVersion?->isLocked() || $quotation->status === \App\Enums\QuotationStatus::DEAL);
 @endphp
 
 @if($errors->any())
@@ -18,32 +36,79 @@
 </div>
 @endif
 
-<div class="row g-3 mb-4">
-    <div class="col-md-6">
-        <label class="form-label fw-semibold">Judul Pekerjaan <span class="text-danger">*</span></label>
-        <input type="text" name="judul" class="form-control" value="{{ old('judul', $quotation->judul ?? '') }}" required>
-    </div>
-    <div class="col-md-3">
-        <label class="form-label fw-semibold">Berlaku Sampai</label>
-        <div class="input-group">
-            <span class="input-group-text date-picker-trigger" style="cursor:pointer;" title="Pilih tanggal"><i class="bi bi-calendar3"></i></span>
-            <input type="date" name="valid_until" class="form-control" value="{{ old('valid_until', isset($quotation) && $quotation->valid_until ? $quotation->valid_until->format('Y-m-d') : now()->addDays(config('quotation.valid_days', 30))->format('Y-m-d')) }}">
+<div class="p-3 mb-3 rounded border bg-light d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <div>
+        <div class="small text-muted fw-semibold">NOMOR SURAT (FORMAT: QTD/[COMPANY]/[INITIAL]/[YYMM]-[NO])</div>
+        <div id="nomor-surat-preview" class="font-mono-tech fw-bold" style="color: var(--accent-orange); font-size: 16px;"
+             data-existing-no="{{ $quotation->no_quotation ?? '' }}"
+             data-locked-revision="{{ $isLockedRevision ? '1' : '0' }}">
+            {{ $quotation->no_quotation ?? 'QTD/[COMPANY]/[INITIAL]/' . now()->format('ym') . '-[NO]' }}
         </div>
     </div>
-    <div class="col-md-3">
-        <label class="form-label fw-semibold">Mode Pajak (PPN) <span class="text-danger">*</span></label>
-        <select name="ppn_mode" class="form-select" required>
-            <option value="exclude" @selected(old('ppn_mode', $snapshot['ppn_mode'] ?? 'exclude') === 'exclude')>Exclude PPN</option>
-            <option value="include_11" @selected(old('ppn_mode', $snapshot['ppn_mode'] ?? '') === 'include_11')>Include PPN 11%</option>
+    <span class="badge bg-dark text-white font-mono-tech">
+        {{ $isLockedRevision ? 'Revisi: Nomor Surat Tetap' : 'Nomor Urut [NO] Otomatis' }}
+    </span>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <label class="form-label fw-semibold">Perihal <span class="text-danger">*</span></label>
+        <select name="perihal" id="perihal-select" class="form-select" required>
+            @foreach($perihalChoices as $code => $label)
+                <option value="{{ $code }}" @selected($defaultPerihal === $code)>{{ $code }} : {{ $label }}</option>
+            @endforeach
         </select>
     </div>
-    <div class="col-md-6">
-        <label class="form-label fw-semibold">Customer <span class="text-danger">*</span></label>
-        <input type="text" name="customer_name" class="form-control" value="{{ old('customer_name', $quotation->customer_name ?? '') }}" placeholder="Contoh: PT Pertamina Patra Niaga" required>
+    <div class="col-md-3">
+        <label class="form-label fw-semibold">Company <span class="text-danger">*</span></label>
+        <input type="text" name="company_code" id="company-code-input" class="form-control text-uppercase"
+               value="{{ old('company_code', $quotation->company_code ?? '') }}"
+               placeholder="Contoh: PERTAMINA" maxlength="50" required>
     </div>
-    <div class="col-md-6">
+    <div class="col-md-2">
+        <label class="form-label fw-semibold">Initial <span class="text-danger">*</span></label>
+        <input type="text" name="initial_code" id="initial-code-input" class="form-control text-uppercase"
+               value="{{ old('initial_code', $quotation->initial_code ?? '') }}"
+               placeholder="Contoh: SPV" maxlength="50" required>
+    </div>
+    <div class="col-md-3">
+        <label class="form-label fw-semibold">Tanggal <small class="text-muted fw-normal">(MM/DD/YYYY)</small> <span class="text-danger">*</span></label>
+        <div class="input-group position-relative">
+            <span class="input-group-text" id="tanggal-surat-picker-btn" style="cursor:pointer;" title="Pilih tanggal"><i class="bi bi-calendar3"></i></span>
+            <input type="text" name="tanggal_surat" id="tanggal-surat-input" class="form-control font-mono-tech"
+                   value="{{ $defaultTanggalValue }}" placeholder="MM/DD/YYYY" pattern="\d{2}/\d{2}/\d{4}" required>
+            <input type="date" id="tanggal-surat-native-picker" value="{{ $defaultPickerIso }}"
+                   class="position-absolute opacity-0 pe-none" style="width: 1px; height: 1px; left: 0; bottom: 0;" tabindex="-1" aria-hidden="true">
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <label class="form-label fw-semibold">Customer <span class="text-danger">*</span></label>
+        <input type="text" name="customer_name" class="form-control"
+               value="{{ old('customer_name', $quotation->customer_name ?? '') }}"
+               placeholder="Contoh: PT Pertamina Patra Niaga" required>
+    </div>
+    <div class="col-md-4">
+        <label class="form-label fw-semibold">Sales (Supervisor) <span class="text-danger">*</span></label>
+        <select name="sales_id" id="sales-select" class="form-select" data-searchable-select
+                data-search-placeholder="Cari nama supervisor..."
+                data-error-text="Pilih Sales (Supervisor) terlebih dahulu." required>
+            <option value="">-- Pilih Sales (Supervisor) --</option>
+            @foreach($supervisors as $sup)
+                <option value="{{ $sup->id }}" @selected($defaultSalesId === $sup->id)>{{ $sup->name }}</option>
+            @endforeach
+        </select>
+    </div>
+    <div class="col-md-4">
         <label class="form-label fw-semibold">End User <span class="text-danger">*</span></label>
-        <input type="text" name="end_user_name" class="form-control" value="{{ old('end_user_name', $quotation->end_user_name ?? '') }}" placeholder="Contoh: Terminal BBM Plumpang" required>
+        <input type="text" name="end_user_name" class="form-control"
+               value="{{ old('end_user_name', $quotation->end_user_name ?? '') }}"
+               placeholder="Contoh: Terminal BBM Plumpang" required>
+    </div>
+    <div class="col-12">
+        <label class="form-label fw-semibold">Keterangan</label>
+        <textarea name="keterangan" rows="2" class="form-control"
+                  placeholder="Catatan atau keterangan surat/quotation...">{{ old('keterangan', $quotation->keterangan ?? '') }}</textarea>
     </div>
 </div>
 
@@ -67,11 +132,17 @@
     </div>
 </div>
 
-<div class="d-flex justify-content-between align-items-center mb-2">
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
     <h5 class="fw-bold mb-0">2. Rincian Item &amp; Biaya <span class="text-danger">*</span></h5>
-    <button type="button" class="btn btn-sm btn-outline-dark" id="add-item-btn">
-        <i class="bi bi-plus-lg"></i> Tambah Baris
-    </button>
+    <div class="d-flex align-items-center gap-2">
+        <select name="ppn_mode" class="form-select form-select-sm" style="width: auto;" required title="Mode Pajak (PPN)">
+            <option value="exclude" @selected(old('ppn_mode', $snapshot['ppn_mode'] ?? 'exclude') === 'exclude')>Exclude PPN</option>
+            <option value="include_11" @selected(old('ppn_mode', $snapshot['ppn_mode'] ?? '') === 'include_11')>Include PPN 11%</option>
+        </select>
+        <button type="button" class="btn btn-sm btn-outline-dark" id="add-item-btn">
+            <i class="bi bi-plus-lg"></i> Tambah Baris
+        </button>
+    </div>
 </div>
 <div class="table-responsive mb-4">
     <table class="table table-bordered align-middle" id="items-table">
@@ -204,6 +275,123 @@
 @push('scripts')
 <script>
 document.addEventListener('DOMContentLoaded', function () {
+    // Sinkronisasi Tanggal (MM/DD/YYYY) & preview Nomor Surat
+    const perihalSelect = document.getElementById('perihal-select');
+    const companyInput = document.getElementById('company-code-input');
+    const initialInput = document.getElementById('initial-code-input');
+    const tanggalInput = document.getElementById('tanggal-surat-input');
+    const tanggalPickerBtn = document.getElementById('tanggal-surat-picker-btn');
+    const tanggalNativePicker = document.getElementById('tanggal-surat-native-picker');
+    const salesSelect = document.getElementById('sales-select');
+    const previewEl = document.getElementById('nomor-surat-preview');
+
+    let initialManuallyEdited = Boolean(initialInput && initialInput.value.trim() !== '');
+
+    function deriveInitials(name) {
+        const words = (name || '').trim().split(/\s+/).filter(Boolean);
+        if (words.length === 0) return '';
+        if (words.length === 1) {
+            return words[0].replace(/[^A-Za-z0-9]/g, '').slice(0, 3).toUpperCase();
+        }
+        return words.map(w => w.charAt(0)).join('').replace(/[^A-Za-z0-9]/g, '').slice(0, 5).toUpperCase();
+    }
+
+    function parseUsDate(val) {
+        const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec((val || '').trim());
+        if (!m) return null;
+        const month = parseInt(m[1], 10);
+        const day = parseInt(m[2], 10);
+        const year = parseInt(m[3], 10);
+        if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+        return { mm: m[1], dd: m[2], yyyy: m[3], yy: m[3].slice(-2) };
+    }
+
+    function updateNomorSuratPreview() {
+        if (!previewEl) return;
+        const lockedRevision = previewEl.dataset.lockedRevision === '1';
+        const existingNo = previewEl.dataset.existingNo || '';
+        if (lockedRevision && existingNo) {
+            previewEl.textContent = existingNo;
+            return;
+        }
+
+        const perihal = (perihalSelect?.value || 'QTD').toUpperCase();
+        const company = (companyInput?.value || '').trim().toUpperCase().replace(/[^A-Z0-9_-]+/g, '') || '[COMPANY]';
+        const initial = (initialInput?.value || '').trim().toUpperCase().replace(/[^A-Z0-9_-]+/g, '') || '[INITIAL]';
+        const parsed = parseUsDate(tanggalInput?.value || '');
+        const yymm = parsed ? (parsed.yy + parsed.mm) : '[YYMM]';
+
+        let seqPart = '[NO]';
+        const existingMatch = /^([A-Z0-9_-]+)\/[^\/]+\/[^\/]+\/(\d{4})-(\d+)$/.exec(existingNo);
+        if (existingMatch && existingMatch[1] === perihal && existingMatch[2] === yymm) {
+            seqPart = existingMatch[3];
+        }
+
+        previewEl.textContent = `${perihal}/${company}/${initial}/${yymm}-${seqPart}`;
+    }
+
+    if (initialInput) {
+        initialInput.addEventListener('input', function () {
+            initialManuallyEdited = initialInput.value.trim() !== '';
+            updateNomorSuratPreview();
+        });
+    }
+
+    if (companyInput) {
+        companyInput.addEventListener('input', updateNomorSuratPreview);
+    }
+
+    if (perihalSelect) {
+        perihalSelect.addEventListener('change', updateNomorSuratPreview);
+    }
+
+    if (salesSelect) {
+        const applySalesInitial = function () {
+            if (!initialInput || initialManuallyEdited) return;
+            const selectedOpt = salesSelect.options[salesSelect.selectedIndex];
+            if (selectedOpt && selectedOpt.value) {
+                const suggested = deriveInitials(selectedOpt.textContent);
+                if (suggested) {
+                    initialInput.value = suggested;
+                }
+            }
+            updateNomorSuratPreview();
+        };
+        salesSelect.addEventListener('change', applySalesInitial);
+        applySalesInitial();
+    }
+
+    if (tanggalPickerBtn && tanggalNativePicker) {
+        tanggalPickerBtn.addEventListener('click', function () {
+            if (typeof tanggalNativePicker.showPicker === 'function') {
+                tanggalNativePicker.showPicker();
+            } else {
+                tanggalNativePicker.focus();
+                tanggalNativePicker.click();
+            }
+        });
+        tanggalNativePicker.addEventListener('change', function () {
+            const iso = tanggalNativePicker.value; // YYYY-MM-DD
+            const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+            if (m && tanggalInput) {
+                tanggalInput.value = `${m[2]}/${m[3]}/${m[1]}`;
+                updateNomorSuratPreview();
+            }
+        });
+    }
+
+    if (tanggalInput) {
+        tanggalInput.addEventListener('input', function () {
+            const parsed = parseUsDate(tanggalInput.value);
+            if (parsed && tanggalNativePicker) {
+                tanggalNativePicker.value = `${parsed.yyyy}-${parsed.mm}-${parsed.dd}`;
+            }
+            updateNomorSuratPreview();
+        });
+    }
+
+    updateNomorSuratPreview();
+
     const tbody = document.querySelector('#items-table tbody');
     let idx = tbody.querySelectorAll('tr').length;
 
