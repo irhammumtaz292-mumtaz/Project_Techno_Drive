@@ -69,11 +69,6 @@ class AuthController extends Controller
             return redirect()->intended(route('projects.index'));
         }
 
-        // Role Logistik diarahkan ke menu kelola alat uji (equipments.index)
-        if (in_array($role, ['logistik', 'logistics'])) {
-            return redirect()->intended(route('equipments.index'));
-        }
-
         // Default: Dashboard
         return redirect()->intended(route('dashboard'));
     }

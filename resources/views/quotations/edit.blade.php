@@ -16,7 +16,7 @@
         <div class="product-status-wrap">
             <h4 class="mb-1">Revisi {{ $quotation->no_quotation }}</h4>
             <p class="text-muted small mb-3">
-                Perubahan pada alat/jadwal/staf akan mereset verifikasi Alat. Perubahan item/total/margin akan mereset verifikasi Biaya &amp; Pembayaran.
+                Revisi pada quotation berstatus Deal akan membuat versi baru dan memerlukan approval ulang dari Director.
             </p>
             <form method="POST" action="{{ route('quotations.update', $quotation) }}">
                 @csrf

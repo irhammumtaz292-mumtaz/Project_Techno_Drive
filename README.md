@@ -13,8 +13,8 @@ touch database/database.sqlite   # bila DB_CONNECTION=sqlite
 php artisan migrate:fresh --seed
 php artisan serve
 ```
-Login: `supervisor@`, `directur@`, `staff@`, `finance@`, `logistik@` + `technodrive.com`.
+Login: `supervisor@`, `directur@`, `staff@` + `technodrive.com`.
 Scheduler (pengingat deadline laporan, 08:00): `php artisan schedule:work`.
 
 ## Alur sistem (target)
-RFQ → analisis scope (rencana + verifikasi alat/biaya/pembayaran) → draft → approval Director → kirim (swasta / e-proc) → deal / nego / closed lost → konversi otomatis jadi proyek → staf upload laporan → Supervisor review → Completed.
+RFQ → draft quotation & rencana pelaksanaan → approval Director → deal → konversi otomatis jadi proyek → staf upload laporan → Supervisor review → Completed.

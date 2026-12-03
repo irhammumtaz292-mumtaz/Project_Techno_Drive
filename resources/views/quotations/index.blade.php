@@ -72,8 +72,8 @@
                                 {{ $qt->no_quotation }}
                             </td>
                             <td class="fw-semibold">{{ $qt->judul }}</td>
-                            <td>{{ $qt->customer->name ?? '-' }}</td>
-                            <td class="text-muted">{{ $qt->endUser->name ?? '-' }}</td>
+                            <td>{{ $qt->customer_name ?: '-' }}</td>
+                            <td class="text-muted">{{ $qt->end_user_name ?: '-' }}</td>
                             <td class="font-mono-tech">v{{ $qt->latestVersion->version_no ?? 1 }}</td>
                             <td class="text-end font-mono-tech">Rp {{ number_format((float) $qt->total, 0, ',', '.') }}</td>
                             <td class="font-mono-tech">{{ $qt->valid_until?->format('d/m/Y') ?? '-' }}</td>

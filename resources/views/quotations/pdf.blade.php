@@ -34,9 +34,9 @@
     </tr>
     <tr>
         <th>Customer</th>
-        <td>{{ $quotation->customer->name ?? '-' }}</td>
+        <td>{{ $quotation->customer_name ?: '-' }}</td>
         <th>End User</th>
-        <td>{{ $quotation->endUser->name ?? '-' }}</td>
+        <td>{{ $quotation->end_user_name ?: '-' }}</td>
     </tr>
     <tr>
         <th>Disetujui Oleh</th>

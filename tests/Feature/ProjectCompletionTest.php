@@ -2,12 +2,9 @@
 
 namespace Tests\Feature;
 
-use App\Models\Customer;
-use App\Models\EndUser;
 use App\Models\FinalReport;
 use App\Models\Project;
 use App\Models\Quotation;
-use App\Models\TestEquipment;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -18,17 +15,15 @@ class ProjectCompletionTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_quotation_requires_scope_pic_staff_and_equipment(): void
+    public function test_quotation_requires_scope_pic_staff_and_alat_uji(): void
     {
         $supervisor = User::factory()->create(['role' => 'Supervisor']);
-        $customer = Customer::create(['name' => 'PT Klien', 'address' => 'Jakarta']);
-        $endUser = EndUser::create(['name' => 'Site A', 'location' => 'Bekasi']);
 
         $this->actingAs($supervisor)
             ->post(route('quotations.store'), [
                 'judul' => 'Uji Wajib',
-                'customer_id' => $customer->id,
-                'end_user_id' => $endUser->id,
+                'customer_name' => 'PT Klien',
+                'end_user_name' => 'Site A',
                 'ppn_mode' => 'exclude',
                 'tgl_mulai' => now()->toDateString(),
                 'tgl_selesai' => now()->addDay()->toDateString(),
@@ -38,7 +33,7 @@ class ProjectCompletionTest extends TestCase
                     ['deskripsi' => 'Item 1', 'qty' => 1, 'satuan' => 'lot', 'harga_satuan' => 1000, 'biaya_satuan' => 500],
                 ],
             ])
-            ->assertSessionHasErrors(['scope', 'pic_id', 'staff_ids', 'equipment_ids']);
+            ->assertSessionHasErrors(['scope', 'pic_id', 'staff_ids', 'alat_uji']);
     }
 
     public function test_assigned_staff_can_upload_final_report_and_supervisor_can_complete_project(): void
@@ -48,22 +43,12 @@ class ProjectCompletionTest extends TestCase
         $supervisor = User::factory()->create(['role' => 'Supervisor']);
         $staff = User::factory()->create(['role' => 'Staff']);
         $otherStaff = User::factory()->create(['role' => 'Staff']);
-        $customer = Customer::create(['name' => 'PT Klien', 'address' => 'Jakarta']);
-        $endUser = EndUser::create(['name' => 'Site A', 'location' => 'Bekasi']);
-        $equipment = TestEquipment::create([
-            'name' => 'Tester',
-            'brand_model' => 'T-100',
-            'unit_count' => 1,
-            'serial_number' => 'SN-001',
-            'status' => 'Sedang Dipinjam',
-            'calibration_expiry' => now()->addYear()->toDateString(),
-        ]);
 
         $quotation = Quotation::create([
             'no_quotation' => '001/TD/QT/XI/2026',
             'judul' => 'Proyek Uji',
-            'customer_id' => $customer->id,
-            'end_user_id' => $endUser->id,
+            'customer_name' => 'PT Klien',
+            'end_user_name' => 'Site A',
             'created_by' => $supervisor->id,
             'valid_until' => now()->addDays(30)->toDateString(),
             'status' => 'deal',
@@ -72,8 +57,9 @@ class ProjectCompletionTest extends TestCase
         $project = Project::create([
             'quotation_id' => $quotation->id,
             'name' => 'Proyek Uji',
-            'customer_id' => $customer->id,
-            'end_user_id' => $endUser->id,
+            'customer_name' => 'PT Klien',
+            'end_user_name' => 'Site A',
+            'alat_uji' => 'Tester T-100 (1 unit)',
             'pic_id' => $supervisor->id,
             'tgl_mulai' => now()->toDateString(),
             'tgl_selesai' => now()->addDays(2)->toDateString(),
@@ -82,7 +68,6 @@ class ProjectCompletionTest extends TestCase
             'status_pekerjaan' => 'On Progress',
         ]);
         $project->staff()->attach($staff->id);
-        $project->equipments()->attach($equipment->id);
 
         // Staff yang tidak ditugaskan tidak boleh upload
         $this->actingAs($otherStaff)
@@ -130,13 +115,12 @@ class ProjectCompletionTest extends TestCase
 
         $this->assertEquals('Approved', $report->fresh()->status);
 
-        // Supervisor menandai proyek selesai -> alat uji kembali Tersedia
+        // Supervisor menandai proyek selesai
         $this->actingAs($supervisor)
             ->post(route('projects.complete', $project))
             ->assertRedirect();
 
         $this->assertEquals('Completed', $project->fresh()->status_pekerjaan);
-        $this->assertEquals('Tersedia', $equipment->fresh()->status);
 
         // Beranda menampilkan kotak Proyek Berhasil dengan jumlah 1
         $this->actingAs($supervisor)

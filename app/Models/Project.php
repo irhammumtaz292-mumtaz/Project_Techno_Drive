@@ -13,28 +13,10 @@ class Project extends Model
         'nilai_pekerjaan' => 'decimal:2',
     ];
 
-    // Relasi ke Customer (1 proyek punya 1 customer)
-    public function customer()
-    {
-        return $this->belongsTo(Customer::class);
-    }
-
-    // Relasi ke End User (1 proyek punya 1 end user)
-    public function endUser()
-    {
-        return $this->belongsTo(EndUser::class);
-    }
-
     // Relasi ke banyak Staff (Many to Many)
     public function staff()
     {
         return $this->belongsToMany(User::class, 'project_user');
-    }
-
-    // Relasi ke banyak Alat Uji (Many to Many)
-    public function equipments()
-    {
-        return $this->belongsToMany(TestEquipment::class, 'project_test_equipment')->withPivot('qty');
     }
 
     // Relasi ke PIC (User yang menjadi penanggung jawab dari Techno Drive)

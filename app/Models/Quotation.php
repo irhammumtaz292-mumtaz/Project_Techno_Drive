@@ -13,8 +13,8 @@ class Quotation extends Model
     protected $fillable = [
         'no_quotation',
         'judul',
-        'customer_id',
-        'end_user_id',
+        'customer_name',
+        'end_user_name',
         'status',
         'valid_until',
         'total',
@@ -30,16 +30,6 @@ class Quotation extends Model
         'total' => 'decimal:2',
         'approved_at' => 'datetime',
     ];
-
-    public function customer(): BelongsTo
-    {
-        return $this->belongsTo(Customer::class);
-    }
-
-    public function endUser(): BelongsTo
-    {
-        return $this->belongsTo(EndUser::class);
-    }
 
     public function creator(): BelongsTo
     {
@@ -61,11 +51,6 @@ class Quotation extends Model
         return $this->hasOne(QuotationVersion::class)->ofMany('version_no', 'max');
     }
 
-    public function verifications(): HasMany
-    {
-        return $this->hasMany(QuotationVerification::class);
-    }
-
     public function logs(): HasMany
     {
         return $this->hasMany(QuotationLog::class)->latest('id');
@@ -74,18 +59,5 @@ class Quotation extends Model
     public function project(): HasOne
     {
         return $this->hasOne(Project::class);
-    }
-
-    public function allVerified(): bool
-    {
-        return $this->verifications()
-            ->whereIn('jenis', ['alat', 'biaya', 'pembayaran'])
-            ->where('status', 'verified')
-            ->count() === 3;
-    }
-
-    public function verificationFor(string $jenis): ?QuotationVerification
-    {
-        return $this->verifications->firstWhere('jenis', $jenis);
     }
 }

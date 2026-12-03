@@ -5,10 +5,8 @@ namespace App\Services;
 use App\Enums\QuotationStatus;
 use App\Models\Project;
 use App\Models\Quotation;
-use App\Models\TestEquipment;
 use App\Models\User;
 use App\Notifications\ActivityNotification;
-use Carbon\Carbon;
 use DomainException;
 use Illuminate\Support\Facades\DB;
 
@@ -31,11 +29,6 @@ class ProjectConversionService
                 return $existing;
             }
 
-            // Guard: ketiga verifikasi harus verified
-            if (! $quotation->allVerified()) {
-                throw new DomainException('Ketiga verifikasi (alat, biaya, pembayaran) harus berstatus verified sebelum konversi.');
-            }
-
             $version = $quotation->versions()->orderByDesc('version_no')->firstOrFail();
             $snapshot = $version->snapshot ?? [];
             $rencana = $snapshot['rencana'] ?? [];
@@ -51,7 +44,6 @@ class ProjectConversionService
             }
 
             $staffIds = array_map('intval', $rencana['staff_ids'] ?? []);
-            $equipmentIds = array_map('intval', $rencana['equipment_ids'] ?? []);
 
             // Guard: minimal 1 staff dengan role Staff
             if (! empty($staffIds)) {
@@ -63,19 +55,15 @@ class ProjectConversionService
                 }
             }
 
-            // Cek ulang ketersediaan alat (duplikat guard dari verifikasi alat, penting saat jeda waktu)
-            if (! empty($equipmentIds)) {
-                $this->assertEquipmentStillReady($equipmentIds, $rencana, $quotation->id);
-            }
-
             // Buat project dari data versi terkunci
             $project = Project::create([
                 'quotation_id'            => $quotation->id,
-                'customer_id'             => $quotation->customer_id,
-                'end_user_id'             => $quotation->end_user_id,
+                'customer_name'           => $quotation->customer_name,
+                'end_user_name'           => $quotation->end_user_name,
                 'pic_id'                  => ! empty($rencana['pic_id']) ? (int) $rencana['pic_id'] : null,
                 'name'                    => $quotation->judul,
                 'description'             => $snapshot['scope'] ?? null,
+                'alat_uji'                => $rencana['alat_uji'] ?? null,
                 'progress_notes'          => null,
                 'tgl_mulai'               => $rencana['tgl_mulai'],
                 'tgl_selesai'             => $rencana['tgl_selesai'] ?? null,
@@ -88,18 +76,6 @@ class ProjectConversionService
             // Attach staff ke project
             if (! empty($staffIds)) {
                 $project->staff()->attach($staffIds);
-            }
-
-            // Attach alat beserta jumlah unit dan sinkronkan status logistik
-            if (! empty($equipmentIds)) {
-                $rawQtys = $rencana['equipment_quantities'] ?? [];
-                $attachData = [];
-                foreach ($equipmentIds as $eqId) {
-                    $attachData[$eqId] = ['qty' => max(1, (int) ($rawQtys[$eqId] ?? 1))];
-                }
-                $project->equipments()->attach($attachData);
-
-                TestEquipment::whereIn('id', $equipmentIds)->get()->each->syncStatusFromStock();
             }
 
             // Update status quotation ke converted
@@ -123,7 +99,7 @@ class ProjectConversionService
                 'bi-briefcase'
             );
             ActivityNotification::notifyRoles(
-                ['Director', 'Logistics'],
+                ['Director'],
                 'Proyek Baru Dimulai',
                 "Quotation {$quotation->no_quotation} dikonversi menjadi proyek \"{$project->name}\".",
                 route('projects.show', $project),
@@ -133,19 +109,5 @@ class ProjectConversionService
 
             return $project;
         });
-    }
-
-    private function assertEquipmentStillReady(array $equipmentIds, array $rencana, int $thisQuotationId): void
-    {
-        $rawQtys = $rencana['equipment_quantities'] ?? [];
-        $quantities = [];
-        foreach ($equipmentIds as $eqId) {
-            $quantities[(int) $eqId] = max(1, (int) ($rawQtys[$eqId] ?? 1));
-        }
-
-        $startDate = ! empty($rencana['tgl_mulai']) ? Carbon::parse($rencana['tgl_mulai']) : null;
-        $endDate   = ! empty($rencana['tgl_selesai']) ? Carbon::parse($rencana['tgl_selesai']) : $startDate;
-
-        TestEquipment::assertAvailableForSchedule($quantities, $startDate, $endDate, $thisQuotationId);
     }
 }

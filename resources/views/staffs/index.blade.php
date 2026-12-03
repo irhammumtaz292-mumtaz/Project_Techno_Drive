@@ -64,7 +64,6 @@
                                             @if($u->role == 'Supervisor') background:var(--carbon); color:var(--bg-white);
                                             @elseif($u->role == 'Director') background:var(--accent-orange); color:var(--bg-white);
                                             @elseif($u->role == 'Staff') background:#3B82F6; color:var(--bg-white);
-                                            @elseif($u->role == 'Finance') background:var(--nk-success); color:var(--bg-white);
                                             @else background:var(--nk-text-muted); color:var(--bg-white); @endif">
                                             {{ strtoupper($u->role) }}
                                         </span>

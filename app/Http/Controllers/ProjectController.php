@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\FinalReport;
 use App\Models\Project;
-use App\Models\TestEquipment;
 use App\Notifications\ActivityNotification;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -13,13 +12,13 @@ use Illuminate\Support\Facades\Storage;
 
 class ProjectController extends Controller
 {
-    // Supervisor, Director, Finance, Logistics lihat semua; Staff hanya proyek yang ditugaskan.
+    // Supervisor & Director lihat semua; Staff hanya proyek yang ditugaskan.
     public function index()
     {
         $user = Auth::user();
-        $query = Project::with(['customer', 'endUser', 'staff'])->latest();
+        $query = Project::with(['staff'])->latest();
 
-        if ($user && $user->hasRole('Staff') && ! $user->hasRole('Supervisor', 'Director', 'Finance', 'Logistics')) {
+        if ($user && $user->hasRole('Staff') && ! $user->hasRole('Supervisor', 'Director')) {
             $query->whereHas('staff', function ($q) use ($user) {
                 $q->where('users.id', $user->id);
             });
@@ -33,7 +32,7 @@ class ProjectController extends Controller
     {
         $this->authorizeProjectView($project);
 
-        $project->load(['customer', 'endUser', 'pic', 'staff', 'equipments', 'finalReports.uploader']);
+        $project->load(['pic', 'staff', 'finalReports.uploader']);
         return view('projects.show', compact('project'));
     }
 
@@ -45,8 +44,6 @@ class ProjectController extends Controller
 
         DB::transaction(function () use ($project) {
             $project->update(['status_pekerjaan' => 'Completed']);
-
-            $project->equipments()->get()->each->syncStatusFromStock();
         });
 
         $actorId = Auth::id();
@@ -59,15 +56,15 @@ class ProjectController extends Controller
             'bi-check2-all'
         );
         ActivityNotification::notifyRoles(
-            ['Supervisor', 'Director', 'Logistics'],
+            ['Supervisor', 'Director'],
             'Proyek Selesai',
-            "Proyek \"{$project->name}\" telah selesai dan alat uji dikembalikan.",
+            "Proyek \"{$project->name}\" telah selesai.",
             route('projects.show', $project),
             $actorId,
             'bi-check2-all'
         );
 
-        return back()->with('success', 'Proyek berhasil ditandai selesai dan alat uji telah dikembalikan ke status Tersedia.');
+        return back()->with('success', 'Proyek berhasil ditandai selesai.');
     }
 
     public function uploadFinalReport(Request $request, Project $project)
@@ -148,7 +145,7 @@ class ProjectController extends Controller
     private function authorizeProjectView(Project $project): void
     {
         $user = Auth::user();
-        if ($user && $user->hasRole('Staff') && ! $user->hasRole('Supervisor', 'Director', 'Finance', 'Logistics')) {
+        if ($user && $user->hasRole('Staff') && ! $user->hasRole('Supervisor', 'Director')) {
             abort_unless(
                 $project->staff()->where('users.id', $user->id)->exists(),
                 403,

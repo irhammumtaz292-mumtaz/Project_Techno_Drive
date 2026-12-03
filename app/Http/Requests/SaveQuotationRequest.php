@@ -15,8 +15,8 @@ class SaveQuotationRequest extends FormRequest
     {
         return [
             'judul' => ['required', 'string', 'max:255'],
-            'customer_id' => ['required', 'exists:customers,id'],
-            'end_user_id' => ['required', 'exists:end_users,id'],
+            'customer_name' => ['required', 'string', 'max:255'],
+            'end_user_name' => ['required', 'string', 'max:255'],
             'valid_until' => ['nullable', 'date'],
             'scope' => ['required', 'string'],
             'termin' => ['nullable', 'string'],
@@ -26,10 +26,7 @@ class SaveQuotationRequest extends FormRequest
             'pic_id' => ['required', 'exists:users,id'],
             'staff_ids' => ['required', 'array', 'min:1'],
             'staff_ids.*' => ['integer', 'exists:users,id'],
-            'equipment_ids' => ['required', 'array', 'min:1'],
-            'equipment_ids.*' => ['integer', 'exists:test_equipments,id'],
-            'equipment_qty' => ['nullable', 'array'],
-            'equipment_qty.*' => ['nullable', 'integer', 'min:1'],
+            'alat_uji' => ['required', 'string', 'max:2000'],
             'tgl_mulai' => ['required', 'date'],
             'tgl_selesai' => ['required', 'date', 'after_or_equal:tgl_mulai'],
             'tgl_jatuh_tempo_kontrak' => ['required', 'date'],

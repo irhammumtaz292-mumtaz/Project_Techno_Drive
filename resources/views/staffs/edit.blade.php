@@ -38,8 +38,6 @@
                         <option value="Staff" {{ $staff->role == 'Staff' ? 'selected' : '' }}>Staff (Teknisi)</option>
                         <option value="Supervisor" {{ $staff->role == 'Supervisor' ? 'selected' : '' }}>Supervisor</option>
                         <option value="Director" {{ $staff->role == 'Director' ? 'selected' : '' }}>Director</option>
-                        <option value="Finance" {{ $staff->role == 'Finance' ? 'selected' : '' }}>Finance</option>
-                        <option value="Logistics" {{ $staff->role == 'Logistics' ? 'selected' : '' }}>Logistics</option>
                     </select>
                 </div>
                 <button type="submit" class="btn btn-primary">Perbarui Akun</button>

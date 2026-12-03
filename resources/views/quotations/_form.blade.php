@@ -5,8 +5,6 @@
         ['deskripsi' => '', 'qty' => 1, 'satuan' => 'lot', 'harga_satuan' => 0, 'biaya_satuan' => 0],
     ]);
     $selectedStaff = array_map('intval', old('staff_ids', $rencana['staff_ids'] ?? []));
-    $selectedEquipments = array_map('intval', old('equipment_ids', $rencana['equipment_ids'] ?? []));
-    $selectedEquipmentQty = old('equipment_qty', $rencana['equipment_quantities'] ?? []);
 @endphp
 
 @if($errors->any())
@@ -41,21 +39,11 @@
     </div>
     <div class="col-md-6">
         <label class="form-label fw-semibold">Customer <span class="text-danger">*</span></label>
-        <select name="customer_id" class="form-select" data-searchable-select data-search-placeholder="Cari customer..." data-error-text="Pilih Customer terlebih dahulu." required>
-            <option value="">-- Pilih Customer --</option>
-            @foreach($customers as $c)
-                <option value="{{ $c->id }}" @selected((int) old('customer_id', $quotation->customer_id ?? 0) === $c->id)>{{ $c->name }}</option>
-            @endforeach
-        </select>
+        <input type="text" name="customer_name" class="form-control" value="{{ old('customer_name', $quotation->customer_name ?? '') }}" placeholder="Contoh: PT Pertamina Patra Niaga" required>
     </div>
     <div class="col-md-6">
         <label class="form-label fw-semibold">End User <span class="text-danger">*</span></label>
-        <select name="end_user_id" class="form-select" data-searchable-select data-search-placeholder="Cari end user..." data-error-text="Pilih End User terlebih dahulu." required>
-            <option value="">-- Pilih End User --</option>
-            @foreach($endUsers as $eu)
-                <option value="{{ $eu->id }}" @selected((int) old('end_user_id', $quotation->end_user_id ?? 0) === $eu->id)>{{ $eu->name }}</option>
-            @endforeach
-        </select>
+        <input type="text" name="end_user_name" class="form-control" value="{{ old('end_user_name', $quotation->end_user_name ?? '') }}" placeholder="Contoh: Terminal BBM Plumpang" required>
     </div>
 </div>
 
@@ -209,40 +197,7 @@
     </div>
     <div class="col-md-4">
         <label class="form-label fw-semibold">Alat Uji Digunakan <span class="text-danger">*</span></label>
-        <div id="equipment-checkbox-box" class="border rounded" style="max-height:160px; overflow-y:auto; background:#fff;">
-            @foreach($equipments as $eq)
-            @php
-                $avail = $eq->availableUnits();
-                $isChecked = in_array($eq->id, $selectedEquipments, true);
-                $isDisabled = $avail <= 0 && !$isChecked;
-                $qtyVal = $selectedEquipmentQty[$eq->id] ?? 1;
-            @endphp
-            <div class="d-flex align-items-center gap-2 px-3 py-2 border-bottom mb-0 user-select-none {{ $isDisabled ? 'opacity-50' : '' }}" style="font-size:13px; transition:background .12s;" onmouseover="this.style.background='#F3F4F6'" onmouseout="this.style.background=''">
-                <label class="d-flex align-items-center gap-2 mb-0 flex-grow-1" style="cursor:{{ $isDisabled ? 'not-allowed' : 'pointer' }};">
-                    <input type="checkbox" name="equipment_ids[]" value="{{ $eq->id }}"
-                        class="form-check-input mt-0"
-                        {{ $isChecked ? 'checked' : '' }}
-                        {{ $isDisabled ? 'disabled' : '' }}>
-                    <span>{{ $eq->name }}
-                        <small class="text-muted d-block" style="font-size:11px;">
-                            {{ $eq->serial_number }} &middot;
-                            @if($avail > 0)
-                                Tersedia {{ $avail }}/{{ $eq->unit_count }} unit
-                            @else
-                                <span class="text-danger fw-semibold">Tidak tersedia (0/{{ $eq->unit_count }})</span>
-                            @endif
-                        </small>
-                    </span>
-                </label>
-                <input type="number" name="equipment_qty[{{ $eq->id }}]"
-                    value="{{ $qtyVal }}" min="1" max="{{ max(1, $avail) }}"
-                    class="form-control form-control-sm text-center"
-                    style="width: 64px;" title="Jumlah unit digunakan"
-                    {{ $isDisabled ? 'disabled' : '' }}>
-            </div>
-            @endforeach
-        </div>
-        <div id="equipment-error" class="text-danger small mt-1 d-none">Pilih minimal 1 Alat Uji yang digunakan.</div>
+        <textarea name="alat_uji" rows="3" class="form-control" placeholder="Contoh: Digital Multimeter (2 unit), Insulation Tester (1 unit)" required>{{ old('alat_uji', $rencana['alat_uji'] ?? '') }}</textarea>
     </div>
 </div>
 
@@ -294,7 +249,7 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    // Searchable single-select dropdown untuk Customer, End User, dan PIC Pelaksana
+    // Searchable single-select dropdown untuk PIC Pelaksana
     const searchableRequiredValidators = [];
     document.querySelectorAll('select[data-searchable-select]').forEach(function (select) {
         const isRequired = select.hasAttribute('required');
@@ -664,7 +619,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     renderStaffSelection();
 
-    // Validasi wajib pilih pada Customer, End User, PIC, Staff, dan Alat Uji sebelum submit
+    // Validasi wajib pilih pada PIC dan Staff sebelum submit
     const form = tbody.closest('form');
     if (form) {
         form.addEventListener('submit', function (e) {
@@ -677,16 +632,11 @@ document.addEventListener('DOMContentLoaded', function () {
             });
 
             const staffOk = form.querySelectorAll('input[name="staff_ids[]"]:checked').length > 0;
-            const eqOk = form.querySelectorAll('input[name="equipment_ids[]"]:checked').length > 0;
             document.getElementById('staff-error')?.classList.toggle('d-none', staffOk);
-            document.getElementById('equipment-error')?.classList.toggle('d-none', eqOk);
             staffToggle?.classList.toggle('border-danger', !staffOk);
 
             if (!staffOk && !firstInvalidEl) {
                 firstInvalidEl = staffToggle;
-            }
-            if (!eqOk && !firstInvalidEl) {
-                firstInvalidEl = document.getElementById('equipment-checkbox-box');
             }
 
             if (firstInvalidEl) {

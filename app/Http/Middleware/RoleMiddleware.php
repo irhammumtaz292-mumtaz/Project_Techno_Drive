@@ -21,14 +21,10 @@ class RoleMiddleware
         // Normalisasi role pengguna (lowercase + trim)
         $userRole = strtolower(trim(Auth::user()->role ?? ''));
 
-        // Alias & sinonim role (mendukung 'direktur' & 'director', 'logistik' & 'logistics', 'keuangan' & 'finance')
+        // Alias & sinonim role (mendukung 'direktur' & 'director')
         $userAliases = [$userRole];
         if (in_array($userRole, ['director', 'direktur'])) {
             $userAliases = ['director', 'direktur'];
-        } elseif (in_array($userRole, ['logistics', 'logistik'])) {
-            $userAliases = ['logistics', 'logistik'];
-        } elseif (in_array($userRole, ['finance', 'keuangan'])) {
-            $userAliases = ['finance', 'keuangan'];
         }
 
         // Parse dan normalisasi semua role yang diizinkan
@@ -42,12 +38,6 @@ class RoleMiddleware
                 if ($subNorm === 'director' || $subNorm === 'direktur') {
                     $allowedRoles[] = 'director';
                     $allowedRoles[] = 'direktur';
-                } elseif ($subNorm === 'logistics' || $subNorm === 'logistik') {
-                    $allowedRoles[] = 'logistics';
-                    $allowedRoles[] = 'logistik';
-                } elseif ($subNorm === 'finance' || $subNorm === 'keuangan') {
-                    $allowedRoles[] = 'finance';
-                    $allowedRoles[] = 'keuangan';
                 }
             }
         }
