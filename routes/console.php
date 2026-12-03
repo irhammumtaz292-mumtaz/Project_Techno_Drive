@@ -20,8 +20,8 @@ Artisan::command('inspire', function () {
 Schedule::call(function () {
     $today = Carbon::today();
 
-    // Ambil proyek yang belum selesai beserta relasi staff, customer, dan endUser
-    $projects = Project::with(['staff', 'customer', 'endUser'])
+    // Ambil proyek yang belum selesai beserta relasi staff
+    $projects = Project::with(['staff'])
         ->where('status_pekerjaan', 'On Progress')
         ->get();
 

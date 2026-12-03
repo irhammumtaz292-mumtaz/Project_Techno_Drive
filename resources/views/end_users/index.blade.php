@@ -17,7 +17,7 @@
 
         @if(session('success'))
         <div class="alert alert-success alert-dismissible fade show border-0 border-start border-4 border-success mb-3" role="alert" style="border-radius:4px; background:#F0FDF4; color:#166534;">
-            <i class="bi bi-check-circle-fill me-2" style="color:var(--nk-success);"></i><strong>[ BERHASIL ]</strong> {{ session('success') }}
+            <i class="bi bi-check-circle-fill me-2" style="color:#10B981;"></i><strong>[ BERHASIL ]</strong> {{ session('success') }}
             <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
         </div>
         @endif
@@ -43,20 +43,20 @@
                             <tbody>
                                 @forelse($endUsers as $index => $endUser)
                                 <tr>
-                                    <td class="ps-3 font-mono-tech" style="font-size:12px; color:var(--nk-text-muted);">
+                                    <td class="ps-3 font-mono-tech" style="font-size:12px; color:#6B7280;">
                                         {{ $endUsers->firstItem() + $index }}
                                     </td>
                                     <td>
                                         <strong class="text-dark" style="font-size:13.5px;">{{ $endUser->name }}</strong>
                                     </td>
                                     <td>
-                                        <span style="font-size:13px; color:var(--nk-text-secondary);">{{ Str::limit($endUser->location, 40) ?? '-' }}</span>
+                                        <span style="font-size:13px; color:#4B5563;">{{ Str::limit($endUser->location, 40) ?? '-' }}</span>
                                     </td>
                                     <td>
                                         <span style="font-size:13px; color:#374151;">{{ $endUser->pic_name ?? '-' }}</span>
                                     </td>
                                     <td>
-                                        <span class="font-mono-tech" style="font-size:12px; color:var(--nk-text-secondary);">{{ $endUser->pic_phone ?? '-' }}</span>
+                                        <span class="font-mono-tech" style="font-size:12px; color:#4B5563;">{{ $endUser->pic_phone ?? '-' }}</span>
                                     </td>
                                     <td class="text-end pe-3">
                                         <div class="d-inline-flex gap-1">

@@ -58,10 +58,10 @@
                                         <span class="fw-bold text-dark d-block" style="font-size:13px;">{{ $project->name }}</span>
                                     </td>
                                     <td>
-                                        <span style="font-size:13px; color:#374151;">{{ $project->customer->name ?? '-' }}</span>
+                                        <span style="font-size:13px; color:#374151;">{{ $project->customer_name ?: '-' }}</span>
                                     </td>
                                     <td>
-                                        <span class="text-muted" style="font-size:13px;">{{ $project->endUser->name ?? '-' }}</span>
+                                        <span class="text-muted" style="font-size:13px;">{{ $project->end_user_name ?: '-' }}</span>
                                     </td>
                                     <td>
                                         <span class="font-mono-tech" style="font-size:12px; color:var(--nk-text-secondary);">

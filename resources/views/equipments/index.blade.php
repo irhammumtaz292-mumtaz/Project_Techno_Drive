@@ -26,7 +26,7 @@
 
         @if(session('success'))
         <div class="alert alert-success alert-dismissible fade show border-0 border-start border-4 border-success mb-3" role="alert" style="border-radius:4px; background:#F0FDF4; color:#166534;">
-            <i class="bi bi-check-circle-fill me-2" style="color:var(--nk-success);"></i><strong>[ BERHASIL ]</strong> {{ session('success') }}
+            <i class="bi bi-check-circle-fill me-2" style="color:#10B981;"></i><strong>[ BERHASIL ]</strong> {{ session('success') }}
             <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
         </div>
         @endif
@@ -46,8 +46,8 @@
 
                     {{-- Info akses untuk non-Logistik --}}
                     @if(!$isLogistik)
-                    <div class="d-flex align-items-center gap-2 mt-2 mb-1" style="font-size:12px; color:var(--nk-text-muted);">
-                        <i class="bi bi-eye" style="color:var(--accent-orange);"></i>
+                    <div class="d-flex align-items-center gap-2 mt-2 mb-1" style="font-size:12px; color:#6B7280;">
+                        <i class="bi bi-eye" style="color:#FF5500;"></i>
                         <span class="font-mono-tech">[ MODE BACA — Penambahan dan perubahan status ketersediaan dikelola oleh Logistik ]</span>
                     </div>
                     @endif
@@ -67,25 +67,21 @@
                             <tbody>
                                 @forelse($equipments as $index => $item)
                                 <tr>
-                                    <td class="ps-3 font-mono-tech" style="font-size:12px; color:var(--nk-text-muted);">
+                                    <td class="ps-3 font-mono-tech" style="font-size:12px; color:#6B7280;">
                                         {{ $equipments->firstItem() + $index }}
                                     </td>
                                     <td>
                                         <strong class="text-dark" style="font-size:13.5px;">{{ $item->name }}</strong>
                                     </td>
                                     <td>
-                                        <span class="font-mono-tech px-2 py-1 bg-light border rounded" style="font-size:11.5px; color:var(--carbon);">
+                                        <span class="font-mono-tech px-2 py-1 bg-light border rounded" style="font-size:11.5px; color:#111111;">
                                             {{ $item->brand_model ?? ($item->serial_number ?? '-') }}
                                         </span>
                                     </td>
                                     <td>
-                                        @php $avail = $item->availableUnits(); @endphp
-                                        <span class="font-mono-tech fw-bold" style="font-size:12.5px; color:var(--carbon);">
+                                        <span class="font-mono-tech fw-bold" style="font-size:12.5px; color:#111111;">
                                             {{ $item->unit_count ?? 1 }} Unit
                                         </span>
-                                        <small class="d-block text-muted" style="font-size:11px;">
-                                            Tersedia: {{ $avail }} / Dipinjam: {{ $item->borrowedUnits() }}
-                                        </small>
                                     </td>
                                     <td>
                                         @if(in_array(strtolower($item->status), ['tersedia']))

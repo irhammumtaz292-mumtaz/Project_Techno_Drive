@@ -78,10 +78,11 @@
                 <div class="product-status-wrap mb-4">
                     <div class="d-flex justify-content-between align-items-start mb-3">
                         <div>
-                            <h4 class="mb-1">{{ $quotation->judul }}</h4>
+                            <h4 class="mb-1">{{ $quotation->perihal ?: 'QTD' }} : {{ $quotation->perihal_label }}</h4>
                             <small class="text-muted">
-                                Dibuat oleh {{ $quotation->creator->name ?? '-' }} &middot;
-                                Berlaku s/d {{ $quotation->valid_until?->format('d/m/Y') ?? '-' }}
+                                Nomor Surat: <span class="font-mono-tech fw-semibold">{{ $quotation->no_quotation }}</span> &middot;
+                                Tanggal: <span class="font-mono-tech">{{ $quotation->tanggal_surat?->format('m/d/Y') ?? ($quotation->created_at?->format('m/d/Y') ?? '-') }}</span> &middot;
+                                Dibuat oleh {{ $quotation->creator->name ?? '-' }}
                             </small>
                         </div>
                         @if($canEditStatus)
@@ -96,12 +97,32 @@
                     <table class="table-td-nalika mb-4">
                         <tbody>
                             <tr>
-                                <th style="width: 28%; background: var(--bg-offwhite) !important; color: var(--nk-text-secondary) !important;">CUSTOMER</th>
-                                <td>{{ $quotation->customer->name ?? '-' }}</td>
+                                <th style="width: 28%; background: var(--bg-offwhite) !important; color: var(--nk-text-secondary) !important;">NOMOR SURAT</th>
+                                <td class="font-mono-tech fw-bold">{{ $quotation->no_quotation }}</td>
+                            </tr>
+                            <tr>
+                                <th style="background: var(--bg-offwhite) !important; color: var(--nk-text-secondary) !important;">PERIHAL</th>
+                                <td>{{ $quotation->perihal ?: 'QTD' }} : {{ $quotation->perihal_label }}</td>
+                            </tr>
+                            <tr>
+                                <th style="background: var(--bg-offwhite) !important; color: var(--nk-text-secondary) !important;">TANGGAL (MM/DD/YYYY)</th>
+                                <td class="font-mono-tech">{{ $quotation->tanggal_surat?->format('m/d/Y') ?? ($quotation->created_at?->format('m/d/Y') ?? '-') }}</td>
+                            </tr>
+                            <tr>
+                                <th style="background: var(--bg-offwhite) !important; color: var(--nk-text-secondary) !important;">CUSTOMER</th>
+                                <td>{{ $quotation->customer_name ?: '-' }}</td>
+                            </tr>
+                            <tr>
+                                <th style="background: var(--bg-offwhite) !important; color: var(--nk-text-secondary) !important;">SALES (SUPERVISOR)</th>
+                                <td>{{ $quotation->sales_name ?: ($quotation->sales->name ?? '-') }}</td>
                             </tr>
                             <tr>
                                 <th style="background: var(--bg-offwhite) !important; color: var(--nk-text-secondary) !important;">END USER</th>
-                                <td>{{ $quotation->endUser->name ?? '-' }} ({{ $quotation->endUser->location ?? '-' }})</td>
+                                <td>{{ $quotation->end_user_name ?: '-' }}</td>
+                            </tr>
+                            <tr>
+                                <th style="background: var(--bg-offwhite) !important; color: var(--nk-text-secondary) !important;">KETERANGAN</th>
+                                <td style="white-space: pre-line;">{{ $quotation->keterangan ?: '-' }}</td>
                             </tr>
                             <tr>
                                 <th style="background: var(--bg-offwhite) !important; color: var(--nk-text-secondary) !important;">SCOPE</th>
@@ -182,26 +203,7 @@
                             </tr>
                             <tr>
                                 <th style="background: var(--bg-offwhite) !important; color: var(--nk-text-secondary) !important;">ALAT UJI</th>
-                                <td>
-                                    @if($equipments->isEmpty())
-                                        -
-                                    @else
-                                        <ul class="list-unstyled mb-0 small">
-                                            @foreach($equipments as $e)
-                                                @php $cap = $equipmentCapacities[$e->id] ?? ['requested' => 1, 'total' => $e->unit_count, 'allocated' => 0, 'available' => $e->unit_count]; @endphp
-                                                <li class="mb-1">
-                                                    <strong>{{ $e->name }}</strong> ({{ $e->serial_number }}) &mdash;
-                                                    Dibutuhkan: <strong>{{ $cap['requested'] }} unit</strong>
-                                                    <span class="text-muted">
-                                                        (Total: {{ $cap['total'] }}, Dialokasikan: {{ $cap['allocated'] }}, Tersedia: {{ $cap['available'] }},
-                                                        Status: {{ $e->status }},
-                                                        Kalibrasi: {{ $e->calibration_expiry ? $e->calibration_expiry->format('d/m/Y') : '-' }})
-                                                    </span>
-                                                </li>
-                                            @endforeach
-                                        </ul>
-                                    @endif
-                                </td>
+                                <td style="white-space: pre-line;">{{ $rencana['alat_uji'] ?? '-' }}</td>
                             </tr>
                         </tbody>
                     </table>
@@ -232,68 +234,6 @@
             </div>
 
             <div class="col-xl-4">
-                <!-- Panel Verifikasi -->
-                <div class="product-status-wrap mb-4">
-                    <h5 class="fw-bold mb-3">Panel Verifikasi (3 Pihak)</h5>
-
-                    @foreach(['alat' => 'Alat Uji (Logistics)', 'biaya' => 'Biaya & Margin (Finance)', 'pembayaran' => 'Bukti Pembayaran (Finance)'] as $jenis => $label)
-                        @php
-                            $ver = $quotation->verificationFor($jenis);
-                            $badge = match($ver?->status) {
-                                'verified' => 'bg-success',
-                                'rejected' => 'bg-danger',
-                                default => 'bg-warning text-dark',
-                            };
-                            $ability = 'verify' . ucfirst($jenis);
-                        @endphp
-                        <div class="border rounded p-3 mb-3">
-                            <div class="d-flex justify-content-between align-items-center mb-1">
-                                <strong>{{ $label }}</strong>
-                                <span class="badge {{ $badge }}">{{ strtoupper($ver?->status ?? 'pending') }}</span>
-                            </div>
-                            @if($ver?->verifier)
-                                <div class="small text-muted mb-1">
-                                    Oleh {{ $ver->verifier->name }} ({{ $ver->verified_at?->format('d/m/Y H:i') }})
-                                </div>
-                            @endif
-                            @if($ver?->catatan)
-                                <div class="small mb-2">Catatan: {{ $ver->catatan }}</div>
-                            @endif
-                            @if($ver?->file_path)
-                                <div class="mb-2">
-                                    <a href="{{ route('quotations.verifications.download', [$quotation, $ver]) }}" class="btn btn-xs btn-outline-primary">
-                                        <i class="bi bi-download me-1"></i>Unduh Bukti
-                                    </a>
-                                </div>
-                            @endif
-
-                            @if(in_array($quotation->status, [\App\Enums\QuotationStatus::SCOPE, \App\Enums\QuotationStatus::DRAFT], true))
-                                @can($ability, $quotation)
-                                <form method="POST" action="{{ route('quotations.verify', [$quotation, $jenis]) }}" enctype="multipart/form-data" class="mt-2 pt-2 border-top">
-                                    @csrf
-                                    <div class="mb-2">
-                                        <select name="decision" class="form-select form-select-sm" required>
-                                            <option value="verified">Verified</option>
-                                            <option value="rejected">Rejected</option>
-                                        </select>
-                                    </div>
-                                    <div class="mb-2">
-                                        <input type="text" name="catatan" class="form-control form-control-sm" placeholder="Catatan (wajib jika reject)">
-                                    </div>
-                                    @if($jenis === 'pembayaran')
-                                    <div class="mb-2">
-                                        <input type="file" name="file" class="form-control form-control-sm" accept=".pdf,.jpg,.jpeg,.png">
-                                        <small class="text-muted">PDF/JPG/PNG maks 5 MB</small>
-                                    </div>
-                                    @endif
-                                    <button type="submit" class="btn btn-sm btn-dark w-100">Simpan Verifikasi</button>
-                                </form>
-                                @endcan
-                            @endif
-                        </div>
-                    @endforeach
-                </div>
-
                 <!-- Panel Aksi Workflow -->
                 <div class="product-status-wrap">
                     <h5 class="fw-bold mb-3">Aksi Workflow</h5>
@@ -321,7 +261,7 @@
                         @endcan
                     @endif
 
-                    @if($quotation->status === \App\Enums\QuotationStatus::DRAFT)
+                    @if(in_array($quotation->status, [\App\Enums\QuotationStatus::DRAFT, \App\Enums\QuotationStatus::SCOPE], true))
                         @can('submit', $quotation)
                         <form method="POST" action="{{ route('quotations.submit', $quotation) }}" class="mb-3">
                             @csrf

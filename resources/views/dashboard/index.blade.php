@@ -11,7 +11,7 @@
         <div class="col-md-12">
             <div class="row">
 
-                @if(in_array($user->role, ['Supervisor', 'Director', 'Finance', 'Logistics']))
+                @if(in_array($user->role, ['Supervisor', 'Director']))
                 <!-- Card 1: Total Proyek Aktif -->
                 <div class="col-lg-4 col-md-4 col-sm-12 col-12 mb-3">
                     <div class="admin-content analysis-progrebar-ctn">
@@ -71,43 +71,25 @@
 
                 @endif
 
-                @if($user->role == 'Staff')
+                @if($user->hasRole('Staff') && ! $user->hasRole('Supervisor', 'Director'))
                 <!-- Staff Cards -->
-                @php
-                    $totalSemuaTugas = $tugasSaya + $tugasSelesai;
-                    $pctStaffAktif = $totalSemuaTugas > 0 ? round(($tugasSaya / $totalSemuaTugas) * 100) : 0;
-                    $pctStaffSelesai = $totalSemuaTugas > 0 ? round(($tugasSelesai / $totalSemuaTugas) * 100) : 0;
-                    $pctStaffDeadline = $laporanMendekatiDeadline > 0 ? min(100, round(($laporanMendekatiDeadline / max(1, $tugasSaya)) * 100)) : 0;
-                @endphp
-                <div class="col-lg-4 col-md-4 col-sm-12 col-12 mb-3">
+                <div class="col-lg-6 col-md-6 col-sm-6 col-12 mb-3">
                     <div class="admin-content analysis-progrebar-ctn">
                         <div class="td-section-label">PENUGASAN AKTIF SAYA</div>
                         <div class="d-flex justify-content-between align-items-baseline">
                             <span class="badge bg-green"><i class="bi bi-person-check"></i> AKTIF</span>
                             <h2>{{ $tugasSaya }}</h2>
                         </div>
+                        @php
+                            $pctTugasSaya = $totalTugasSaya > 0 ? round(($tugasSaya / $totalTugasSaya) * 100) : 0;
+                        @endphp
                         <div class="progress progress-mini">
-                            <div style="width: {{ $pctStaffAktif }}%;" class="progress-bar bg-green"></div>
+                            <div style="width: {{ $pctTugasSaya }}%;" class="progress-bar bg-green"></div>
                         </div>
-                        <small class="text-muted" style="font-size:11px;">{{ $tugasSaya }} proyek penugasan berjalan</small>
+                        <small class="text-muted" style="font-size:11px;">{{ $tugasSaya }} dari {{ $totalTugasSaya }} proyek penugasan berjalan</small>
                     </div>
                 </div>
-                <div class="col-lg-4 col-md-4 col-sm-12 col-12 mb-3">
-                    <div class="admin-content analysis-progrebar-ctn">
-                        <div class="td-section-label" style="color: #10B981 !important;">PROYEK BERHASIL</div>
-                        <div class="d-flex justify-content-between align-items-baseline">
-                            <span class="badge" style="background-color: #10B981; color: #FFFFFF;">
-                                COMPLETED
-                            </span>
-                            <h2 style="color: #10B981 !important;">{{ $tugasSelesai }}</h2>
-                        </div>
-                        <div class="progress progress-mini">
-                            <div style="width: {{ $pctStaffSelesai }}%; background-color: #10B981 !important;" class="progress-bar"></div>
-                        </div>
-                        <small class="text-muted" style="font-size:11px;">{{ $tugasSelesai }} proyek telah selesai</small>
-                    </div>
-                </div>
-                <div class="col-lg-4 col-md-4 col-sm-12 col-12 mb-3">
+                <div class="col-lg-6 col-md-6 col-sm-6 col-12 mb-3">
                     <div class="admin-content analysis-progrebar-ctn">
                         <div class="td-section-label" style="color: {{ $laporanMendekatiDeadline > 0 ? '#EF4444' : '#10B981' }} !important;">
                             STATUS DEADLINE LAPORAN
@@ -121,8 +103,13 @@
                             <h2>0</h2>
                             @endif
                         </div>
+                        @php
+                            $pctDeadlineStaff = $laporanMendekatiDeadline > 0
+                                ? ($tugasSaya > 0 ? round(($laporanMendekatiDeadline / $tugasSaya) * 100) : min(100, $laporanMendekatiDeadline * 15))
+                                : 0;
+                        @endphp
                         <div class="progress progress-mini">
-                            <div style="width: {{ $pctStaffDeadline }}%;" class="progress-bar {{ $laporanMendekatiDeadline > 0 ? 'bg-red' : 'bg-green' }}"></div>
+                            <div style="width: {{ $pctDeadlineStaff }}%;" class="progress-bar {{ $laporanMendekatiDeadline > 0 ? 'bg-red' : 'bg-green' }}"></div>
                         </div>
                         <small class="{{ $laporanMendekatiDeadline > 0 ? 'text-danger' : 'text-muted' }}" style="font-size:11px;">
                             {{ $laporanMendekatiDeadline > 0 ? 'Terdapat laporan mendekati atau melewati deadline!' : 'Seluruh jadwal laporan proyek aman.' }}
@@ -176,10 +163,10 @@
                                         <span class="fw-bold text-dark d-block" style="font-size:13px;">{{ $project->name }}</span>
                                     </td>
                                     <td>
-                                        <span style="font-size:13px; color:#374151;">{{ $project->customer->name ?? '-' }}</span>
+                                        <span style="font-size:13px; color:#374151;">{{ $project->customer_name ?: '-' }}</span>
                                     </td>
                                     <td>
-                                        <span class="text-muted" style="font-size:13px;">{{ $project->endUser->name ?? '-' }}</span>
+                                        <span class="text-muted" style="font-size:13px;">{{ $project->end_user_name ?: '-' }}</span>
                                     </td>
                                     <td>
                                         <span class="font-mono-tech" style="font-size:12px; color:var(--nk-text-secondary);">

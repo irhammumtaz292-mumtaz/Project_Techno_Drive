@@ -34,6 +34,12 @@ class FinalReport extends Model
     // ACCESSOR / HELPER
     // =====================
 
+    // Mendapatkan URL publik file laporan (membutuhkan php artisan storage:link)
+    public function getFileUrlAttribute(): string
+    {
+        return asset('storage/' . $this->file_path);
+    }
+
     // Mendapatkan nama file saja dari path lengkap
     public function getFileNameAttribute(): string
     {

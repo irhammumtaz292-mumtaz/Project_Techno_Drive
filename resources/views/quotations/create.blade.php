@@ -14,7 +14,7 @@
 <div class="product-status mg-b-30">
     <div class="container-fluid">
         <div class="product-status-wrap">
-            <h4 class="mb-3">Input Scope &amp; Rencana Quotation</h4>
+            <h4 class="mb-3">Input Informasi Surat &amp; Rencana Quotation</h4>
             <form method="POST" action="{{ route('quotations.store') }}">
                 @csrf
                 @include('quotations._form')

@@ -44,10 +44,10 @@ enum QuotationStatus: string
     public function allowedTransitions(): array
     {
         return match ($this) {
-            self::SCOPE => [self::DRAFT, self::CLOSED_LOST, self::EXPIRED],
-            self::DRAFT => [self::SCOPE, self::MENUNGGU_APPROVAL, self::CLOSED_LOST, self::EXPIRED],
+            self::SCOPE => [self::DRAFT, self::MENUNGGU_APPROVAL, self::CLOSED_LOST, self::EXPIRED],
+            self::DRAFT => [self::MENUNGGU_APPROVAL, self::CLOSED_LOST, self::EXPIRED],
             self::MENUNGGU_APPROVAL => [self::DEAL, self::DRAFT, self::EXPIRED],
-            self::DEAL => [self::SCOPE, self::CONVERTED, self::CLOSED_LOST],
+            self::DEAL => [self::DRAFT, self::CONVERTED, self::CLOSED_LOST],
             self::CLOSED_LOST, self::CONVERTED, self::EXPIRED => [],
         };
     }

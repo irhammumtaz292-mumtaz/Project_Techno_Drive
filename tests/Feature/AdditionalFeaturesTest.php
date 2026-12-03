@@ -2,100 +2,37 @@
 
 namespace Tests\Feature;
 
-use App\Models\Customer;
-use App\Models\EndUser;
 use App\Models\Project;
 use App\Models\Quotation;
-use App\Models\TestEquipment;
 use App\Models\User;
 use App\Services\ProjectConversionService;
 use App\Services\QuotationWorkflow;
-use Database\Seeders\CustomerSeeder;
-use Database\Seeders\EndUserSeeder;
-use Database\Seeders\TestEquipmentSeeder;
-use DomainException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
 class AdditionalFeaturesTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_default_seeders_populate_data_and_are_idempotent(): void
-    {
-        $this->seed([CustomerSeeder::class, EndUserSeeder::class, TestEquipmentSeeder::class]);
-        $firstCounts = [Customer::count(), EndUser::count(), TestEquipment::count()];
-
-        $this->seed([CustomerSeeder::class, EndUserSeeder::class, TestEquipmentSeeder::class]);
-
-        $this->assertGreaterThan(0, $firstCounts[0]);
-        $this->assertGreaterThan(0, $firstCounts[1]);
-        $this->assertGreaterThan(0, $firstCounts[2]);
-        $this->assertSame($firstCounts, [Customer::count(), EndUser::count(), TestEquipment::count()]);
-    }
-
-    public function test_equipment_remains_usable_while_units_available_and_blocks_when_exhausted(): void
+    public function test_quotation_and_project_use_free_text_customer_end_user_and_alat_uji(): void
     {
         $supervisor = User::factory()->create(['role' => 'Supervisor']);
-        $logistics = User::factory()->create(['role' => 'Logistics']);
-        $finance = User::factory()->create(['role' => 'Finance']);
         $director = User::factory()->create(['role' => 'Director']);
         $staff = User::factory()->create(['role' => 'Staff']);
-        $customer = Customer::create(['name' => 'PT Klien']);
-        $endUser = EndUser::create(['name' => 'Site A']);
-
-        $eq = TestEquipment::create([
-            'name' => 'Power Quality Analyzer',
-            'brand_model' => 'Fluke 435-II',
-            'unit_count' => 3,
-            'serial_number' => 'FLK-TEST-01',
-            'status' => 'Tersedia',
-            'calibration_expiry' => now()->addYear()->toDateString(),
-        ]);
-
-        $q0 = Quotation::create([
-            'no_quotation' => '000/TD/QT/XII/2026',
-            'judul' => 'Proyek Berjalan',
-            'customer_id' => $customer->id,
-            'end_user_id' => $endUser->id,
-            'created_by' => $supervisor->id,
-            'valid_until' => now()->addDays(30)->toDateString(),
-            'status' => 'converted',
-        ]);
-
-        // Proyek aktif meminjam 1 unit -> sisa 2 unit, masih Tersedia
-        $activeProject = Project::create([
-            'quotation_id' => $q0->id,
-            'name' => 'Proyek Berjalan',
-            'customer_id' => $customer->id,
-            'end_user_id' => $endUser->id,
-            'pic_id' => $supervisor->id,
-            'tgl_mulai' => now()->toDateString(),
-            'tgl_selesai' => now()->addDays(5)->toDateString(),
-            'tgl_jatuh_tempo_kontrak' => now()->addDays(10)->toDateString(),
-            'deadline_laporan' => now()->addDays(7)->toDateString(),
-            'status_pekerjaan' => 'On Progress',
-        ]);
-        $activeProject->equipments()->attach($eq->id, ['qty' => 1]);
-        $eq->syncStatusFromStock();
-
-        $this->assertSame(2, $eq->fresh()->availableUnits());
-        $this->assertSame('Tersedia', $eq->fresh()->status);
 
         $workflow = app(QuotationWorkflow::class);
         $converter = app(ProjectConversionService::class);
 
-        // Quotation meminjam 2 unit -> harus berhasil diverifikasi & dikonversi
-        $q1 = $workflow->create($supervisor, [
-            'judul' => 'Uji 2 Unit',
-            'customer_id' => $customer->id,
-            'end_user_id' => $endUser->id,
+        $quotation = $workflow->create($supervisor, [
+            'judul' => 'Uji Vibrasi Motor',
+            'customer_name' => 'PT Klien Bebas',
+            'end_user_name' => 'Plant Balikpapan',
             'ppn_mode' => 'exclude',
             'scope' => 'Scope A',
             'pic_id' => $supervisor->id,
             'staff_ids' => [$staff->id],
-            'equipment_ids' => [$eq->id],
-            'equipment_qty' => [$eq->id => 2],
+            'alat_uji' => 'Vibration Analyzer (2 unit), Thermography Camera (1 unit)',
             'tgl_mulai' => now()->toDateString(),
             'tgl_selesai' => now()->addDays(3)->toDateString(),
             'tgl_jatuh_tempo_kontrak' => now()->addDays(10)->toDateString(),
@@ -105,81 +42,54 @@ class AdditionalFeaturesTest extends TestCase
             ],
         ]);
 
-        $workflow->verify($q1, $logistics, 'alat', 'verified');
-        $workflow->verify($q1, $finance, 'biaya', 'verified');
-        $workflow->verify($q1, $finance, 'pembayaran', 'verified', null, 'dummy/bukti.pdf');
-        $workflow->submitForApproval($q1, $supervisor);
-        $workflow->approve($q1, $director);
-        $p2 = $converter->convert($q1, $supervisor);
+        $this->actingAs($supervisor)
+            ->get(route('quotations.show', $quotation))
+            ->assertOk()
+            ->assertSee('PT Klien Bebas')
+            ->assertSee('Plant Balikpapan')
+            ->assertSee('Vibration Analyzer (2 unit), Thermography Camera (1 unit)');
 
-        $this->assertDatabaseHas('project_test_equipment', [
-            'project_id' => $p2->id,
-            'test_equipment_id' => $eq->id,
-            'qty' => 2,
-        ]);
-        $this->assertSame(0, $eq->fresh()->availableUnits());
-        $this->assertSame('Sedang Dipinjam', $eq->fresh()->status);
+        $workflow->submitForApproval($quotation, $supervisor);
+        $workflow->approve($quotation, $director);
+        $project = $converter->convert($quotation, $supervisor);
 
-        // Quotation berikutnya minta 1 unit saat stok 0 -> harus ditolak
-        $q2 = $workflow->create($supervisor, [
-            'judul' => 'Uji Saat Habis',
-            'customer_id' => $customer->id,
-            'end_user_id' => $endUser->id,
-            'ppn_mode' => 'exclude',
-            'scope' => 'Scope B',
-            'pic_id' => $supervisor->id,
-            'staff_ids' => [$staff->id],
-            'equipment_ids' => [$eq->id],
-            'equipment_qty' => [$eq->id => 1],
-            'tgl_mulai' => now()->toDateString(),
-            'tgl_selesai' => now()->addDays(2)->toDateString(),
-            'tgl_jatuh_tempo_kontrak' => now()->addDays(10)->toDateString(),
-            'deadline_laporan' => now()->addDays(5)->toDateString(),
-            'items' => [
-                ['deskripsi' => 'Jasa Uji', 'qty' => 1, 'satuan' => 'lot', 'harga_satuan' => 1000000, 'biaya_satuan' => 400000],
-            ],
-        ]);
+        $this->assertSame('PT Klien Bebas', $project->customer_name);
+        $this->assertSame('Plant Balikpapan', $project->end_user_name);
+        $this->assertSame('Vibration Analyzer (2 unit), Thermography Camera (1 unit)', $project->alat_uji);
 
-        $this->expectException(DomainException::class);
-        $workflow->verify($q2, $logistics, 'alat', 'verified');
+        $this->actingAs($supervisor)
+            ->get(route('projects.show', $project))
+            ->assertOk()
+            ->assertSee('PT Klien Bebas')
+            ->assertSee('Plant Balikpapan')
+            ->assertSee('Vibration Analyzer (2 unit), Thermography Camera (1 unit)');
     }
 
     public function test_role_based_notifications_and_zero_overdue_bar(): void
     {
         $supervisor = User::factory()->create(['role' => 'Supervisor']);
-        $logistics = User::factory()->create(['role' => 'Logistics']);
-        $finance = User::factory()->create(['role' => 'Finance']);
+        $director = User::factory()->create(['role' => 'Director']);
         $staff = User::factory()->create(['role' => 'Staff']);
-        $customer = Customer::create(['name' => 'PT Klien']);
-        $endUser = EndUser::create(['name' => 'Site A']);
-        $eq = TestEquipment::create([
-            'name' => 'Clamp Meter',
-            'brand_model' => 'Fluke 376',
-            'unit_count' => 1,
-            'serial_number' => 'FLK-376-T1',
-            'status' => 'Tersedia',
-        ]);
 
         // Awalnya tidak ada notifikasi & overdue bar 0%
-        $this->assertSame(0, $logistics->unreadNotifications()->count());
+        $this->assertSame(0, $director->unreadNotifications()->count());
         $this->actingAs($supervisor)
             ->get(route('dashboard'))
             ->assertOk()
             ->assertSee('Tidak ada notifikasi baru.')
             ->assertSee('width: 0%;', false);
 
-        // Buat quotation -> Logistics & Finance dapat notifikasi, Staff tidak
+        // Submit quotation -> Director dapat notifikasi, Staff tidak
         $workflow = app(QuotationWorkflow::class);
-        $workflow->create($supervisor, [
+        $quotation = $workflow->create($supervisor, [
             'judul' => 'Notif Test',
-            'customer_id' => $customer->id,
-            'end_user_id' => $endUser->id,
+            'customer_name' => 'PT Klien',
+            'end_user_name' => 'Site A',
             'ppn_mode' => 'exclude',
             'scope' => 'Scope',
             'pic_id' => $supervisor->id,
             'staff_ids' => [$staff->id],
-            'equipment_ids' => [$eq->id],
-            'equipment_qty' => [$eq->id => 1],
+            'alat_uji' => 'Clamp Meter Fluke 376 (1 unit)',
             'tgl_mulai' => now()->toDateString(),
             'tgl_selesai' => now()->addDay()->toDateString(),
             'tgl_jatuh_tempo_kontrak' => now()->addDays(5)->toDateString(),
@@ -188,18 +98,107 @@ class AdditionalFeaturesTest extends TestCase
                 ['deskripsi' => 'Item', 'qty' => 1, 'satuan' => 'lot', 'harga_satuan' => 1000, 'biaya_satuan' => 500],
             ],
         ]);
+        $workflow->submitForApproval($quotation, $supervisor);
 
-        $this->assertSame(1, $logistics->fresh()->unreadNotifications()->count());
-        $this->assertSame(1, $finance->fresh()->unreadNotifications()->count());
+        $this->assertSame(1, $director->fresh()->unreadNotifications()->count());
         $this->assertSame(0, $staff->fresh()->unreadNotifications()->count());
+    }
 
-        // Dashboard Staff menampilkan kartu Proyek Berhasil & bar 0% saat belum ada proyek
+    public function test_master_data_routes_and_removed_roles_are_absent(): void
+    {
+        $supervisor = User::factory()->create(['role' => 'Supervisor']);
+
+        $this->assertFalse(Route::has('customers.index'));
+        $this->assertFalse(Route::has('end_users.index'));
+        $this->assertFalse(Route::has('equipments.index'));
+
+        // StaffController menolak role Finance dan Logistics
+        $this->actingAs($supervisor)
+            ->post(route('staffs.store'), [
+                'name' => 'Test Finance',
+                'email' => 'fin-test@example.com',
+                'password' => 'secret123',
+                'role' => 'Finance',
+            ])
+            ->assertSessionHasErrors('role');
+
+        $this->actingAs($supervisor)
+            ->post(route('staffs.store'), [
+                'name' => 'Test Logistics',
+                'email' => 'log-test@example.com',
+                'password' => 'secret123',
+                'role' => 'Logistics',
+            ])
+            ->assertSessionHasErrors('role');
+
+        // Sidebar Supervisor hanya menampilkan Data Staff (tanpa Customer, End User, Alat Uji)
+        $this->actingAs($supervisor)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('Data Staff')
+            ->assertDontSee('Data Customer')
+            ->assertDontSee('Data End User')
+            ->assertDontSee('>Alat Uji<', false);
+    }
+
+    public function test_staff_dashboard_progress_bars_sync_with_assigned_projects(): void
+    {
+        $supervisor = User::factory()->create(['role' => 'Supervisor']);
+        $staff = User::factory()->create(['role' => 'Staff']);
+
+        $makeProject = function (int $seq, string $name, string $status, string $deadline) use ($supervisor, $staff): Project {
+            $quotation = Quotation::create([
+                'no_quotation' => sprintf('%03d/TD/QT/XII/2026', $seq),
+                'judul' => $name,
+                'customer_name' => 'PT Klien Bar',
+                'end_user_name' => 'Site B',
+                'created_by' => $supervisor->id,
+                'valid_until' => now()->addDays(30)->toDateString(),
+                'status' => 'converted',
+            ]);
+
+            $project = Project::create([
+                'quotation_id' => $quotation->id,
+                'customer_name' => 'PT Klien Bar',
+                'end_user_name' => 'Site B',
+                'name' => $name,
+                'tgl_mulai' => now()->toDateString(),
+                'tgl_jatuh_tempo_kontrak' => now()->addDays(20)->toDateString(),
+                'deadline_laporan' => $deadline,
+                'status_pekerjaan' => $status,
+                'nilai_pekerjaan' => 1000000 * $seq,
+            ]);
+            $project->staff()->attach($staff->id);
+
+            return $project;
+        };
+
+        // 0 proyek: kedua bar harus 0%
         $this->actingAs($staff)
             ->get(route('dashboard'))
             ->assertOk()
-            ->assertSee('PENUGASAN AKTIF SAYA')
-            ->assertSee('PROYEK BERHASIL')
-            ->assertSee('STATUS DEADLINE LAPORAN')
+            ->assertDontSee('width: 70%;', false)
+            ->assertDontSee('width: 15%;', false)
+            ->assertSee('0 dari 0 proyek penugasan berjalan');
+
+        // 1 proyek Completed, 0 On Progress: bar tetap 0%
+        $makeProject(1, 'Proyek Selesai', 'Completed', now()->subDay()->toDateString());
+
+        $this->actingAs($staff)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('0 dari 1 proyek penugasan berjalan')
             ->assertSee('width: 0%;', false);
+
+        // Tambah 2 proyek On Progress (1 aman, 1 mendekati deadline): tugas 2/3 (67%), deadline 1/2 (50%)
+        $makeProject(2, 'Proyek Aktif Aman', 'On Progress', now()->addDays(15)->toDateString());
+        $makeProject(3, 'Proyek Aktif Deadline Dekat', 'On Progress', now()->addDay()->toDateString());
+
+        $this->actingAs($staff)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('2 dari 3 proyek penugasan berjalan')
+            ->assertSee('width: 67%;', false)
+            ->assertSee('width: 50%;', false);
     }
 }

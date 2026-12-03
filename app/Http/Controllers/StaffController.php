@@ -26,7 +26,7 @@ class StaffController extends Controller
             'name'     => 'required|string|max:255',
             'email'    => 'required|email|unique:users,email',
             'password' => 'required|min:6',
-            'role'     => 'required|in:Supervisor,Director,Staff,Finance,Logistics',
+            'role'     => 'required|in:Supervisor,Director,Staff',
         ]);
 
         User::create([
@@ -49,7 +49,7 @@ class StaffController extends Controller
         $request->validate([
             'name'  => 'required|string|max:255',
             'email' => 'required|email|unique:users,email,' . $staff->id,
-            'role'  => 'required|in:Supervisor,Director,Staff,Finance,Logistics',
+            'role'  => 'required|in:Supervisor,Director,Staff',
         ]);
 
         $data = [

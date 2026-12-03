@@ -4,10 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\FinalReport;
 use App\Models\Project;
-use App\Models\TestEquipment;
 use App\Notifications\ActivityNotification;
-use App\Services\EquipmentAvailabilityService;
-use DomainException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -15,17 +12,13 @@ use Illuminate\Support\Facades\Storage;
 
 class ProjectController extends Controller
 {
-    public function __construct(
-        private readonly EquipmentAvailabilityService $availabilityService
-    ) {}
-
-    // Supervisor, Director, Finance, Logistics lihat semua; Staff hanya proyek yang ditugaskan.
+    // Supervisor & Director lihat semua; Staff hanya proyek yang ditugaskan.
     public function index()
     {
         $user = Auth::user();
-        $query = Project::with(['customer', 'endUser', 'staff'])->latest();
+        $query = Project::with(['staff'])->latest();
 
-        if ($user && $user->hasRole('Staff') && ! $user->hasRole('Supervisor', 'Director', 'Finance', 'Logistics')) {
+        if ($user && $user->hasRole('Staff') && ! $user->hasRole('Supervisor', 'Director')) {
             $query->whereHas('staff', function ($q) use ($user) {
                 $q->where('users.id', $user->id);
             });
@@ -39,28 +32,50 @@ class ProjectController extends Controller
     {
         $this->authorizeProjectView($project);
 
-        $project->load(['customer', 'endUser', 'pic', 'staff', 'equipments', 'finalReports.uploader']);
+        $project->load(['pic', 'staff', 'finalReports.uploader']);
         return view('projects.show', compact('project'));
+    }
+
+    public function complete(Project $project)
+    {
+        if ($project->status_pekerjaan === 'Completed') {
+            return back()->with('error', 'Proyek ini sudah berstatus Completed.');
+        }
+
+        DB::transaction(function () use ($project) {
+            $project->update(['status_pekerjaan' => 'Completed']);
+        });
+
+        $actorId = Auth::id();
+        ActivityNotification::notifyUsers(
+            $project->staff()->get(),
+            'Proyek Selesai',
+            "Proyek \"{$project->name}\" telah ditandai selesai.",
+            route('projects.show', $project),
+            $actorId,
+            'bi-check2-all'
+        );
+        ActivityNotification::notifyRoles(
+            ['Supervisor', 'Director'],
+            'Proyek Selesai',
+            "Proyek \"{$project->name}\" telah selesai.",
+            route('projects.show', $project),
+            $actorId,
+            'bi-check2-all'
+        );
+
+        return back()->with('success', 'Proyek berhasil ditandai selesai.');
     }
 
     public function uploadFinalReport(Request $request, Project $project)
     {
-        $user = Auth::user();
-        abort_unless(
-            $user && $user->hasRole('Staff') && $project->staff()->where('users.id', $user->id)->exists(),
-            403,
-            'Hanya Staff yang ditugaskan yang dapat mengunggah Final Report.'
-        );
-
-        if ($project->status_pekerjaan !== 'On Progress') {
-            return back()->with('error', 'Final Report hanya dapat diunggah saat proyek berstatus On Progress.');
-        }
+        $this->authorizeProjectView($project);
 
         $request->validate([
-            'file' => ['required', 'file', 'mimes:pdf,doc,docx', 'max:10240'],
+            'file' => ['required', 'file', 'mimes:pdf,doc,docx,zip', 'max:10240'],
         ], [
             'file.required' => 'Pilih file Final Report terlebih dahulu.',
-            'file.mimes' => 'Format file harus PDF, DOC, atau DOCX.',
+            'file.mimes' => 'Format file harus PDF, DOC, DOCX, atau ZIP.',
             'file.max' => 'Ukuran file maksimal 10 MB.',
         ]);
 
@@ -68,7 +83,7 @@ class ProjectController extends Controller
 
         FinalReport::create([
             'project_id' => $project->id,
-            'user_id' => $user->id,
+            'user_id' => Auth::id(),
             'file_path' => $path,
             'upload_date' => now()->toDateString(),
             'status' => 'Pending',
@@ -79,7 +94,7 @@ class ProjectController extends Controller
             'Final Report Diunggah',
             "Staff mengunggah Final Report untuk proyek \"{$project->name}\".",
             route('projects.show', $project),
-            $user->id,
+            Auth::id(),
             'bi-file-earmark-arrow-up'
         );
 
@@ -97,8 +112,6 @@ class ProjectController extends Controller
 
     public function reviewFinalReport(Request $request, Project $project, FinalReport $finalReport)
     {
-        $reviewer = Auth::user();
-        abort_unless($reviewer && $reviewer->hasRole('Supervisor'), 403, 'Hanya Supervisor yang dapat mereview Final Report.');
         abort_unless((int) $finalReport->project_id === (int) $project->id, 404);
 
         $validated = $request->validate([
@@ -108,37 +121,12 @@ class ProjectController extends Controller
             'reject_reason.required_if' => 'Alasan penolakan wajib diisi jika memilih Reject.',
         ]);
 
-        try {
-            DB::transaction(function () use ($project, $finalReport, $reviewer, $validated) {
-                $lockedProject = Project::whereKey($project->id)->lockForUpdate()->firstOrFail();
-                $lockedReport = FinalReport::whereKey($finalReport->id)->lockForUpdate()->firstOrFail();
-
-                if ($lockedReport->status !== 'Pending') {
-                    throw new DomainException('Final Report ini sudah direview sebelumnya.');
-                }
-
-                if ($validated['decision'] === 'Approved' && $lockedProject->status_pekerjaan !== 'On Progress') {
-                    throw new DomainException('Proyek ini sudah berstatus Completed.');
-                }
-
-                $lockedReport->update([
-                    'status' => $validated['decision'],
-                    'reviewed_by' => $reviewer->id,
-                    'reviewed_at' => now(),
-                    'reject_reason' => $validated['decision'] === 'Rejected' ? $validated['reject_reason'] : null,
-                ]);
-
-                if ($validated['decision'] === 'Approved') {
-                    $lockedProject->update(['status_pekerjaan' => 'Completed']);
-
-                    $lockedProject->equipments()
-                        ->get()
-                        ->each(fn (TestEquipment $eq) => $this->availabilityService->syncStatus($eq));
-                }
-            });
-        } catch (DomainException $e) {
-            return back()->with('error', $e->getMessage());
-        }
+        $finalReport->update([
+            'status' => $validated['decision'],
+            'reviewed_by' => Auth::id(),
+            'reviewed_at' => now(),
+            'reject_reason' => $validated['decision'] === 'Rejected' ? $validated['reject_reason'] : null,
+        ]);
 
         $label = $validated['decision'] === 'Approved' ? 'disetujui (Approved)' : 'ditolak (Rejected)';
 
@@ -147,20 +135,9 @@ class ProjectController extends Controller
             'Review Final Report',
             "Final Report proyek \"{$project->name}\" {$label}.",
             route('projects.show', $project),
-            $reviewer->id,
+            Auth::id(),
             $validated['decision'] === 'Approved' ? 'bi-file-earmark-check' : 'bi-file-earmark-x'
         );
-
-        if ($validated['decision'] === 'Approved') {
-            ActivityNotification::notifyRoles(
-                ['Director', 'Logistics'],
-                'Proyek Selesai',
-                "Proyek \"{$project->name}\" telah selesai dan alokasi alat uji telah dilepaskan.",
-                route('projects.show', $project),
-                $reviewer->id,
-                'bi-check2-all'
-            );
-        }
 
         return back()->with('success', "Final Report berhasil {$label}.");
     }
@@ -168,7 +145,7 @@ class ProjectController extends Controller
     private function authorizeProjectView(Project $project): void
     {
         $user = Auth::user();
-        if ($user && $user->hasRole('Staff') && ! $user->hasRole('Supervisor', 'Director', 'Finance', 'Logistics')) {
+        if ($user && $user->hasRole('Staff') && ! $user->hasRole('Supervisor', 'Director')) {
             abort_unless(
                 $project->staff()->where('users.id', $user->id)->exists(),
                 403,

@@ -21,16 +21,16 @@ class DashboardController extends Controller
 
         // Khusus Staff: tugas saya (tidak lagi menyaring status pembayaran)
         $tugasSaya = 0;
-        $tugasSelesai = 0;
+        $totalTugasSaya = 0;
         $laporanMendekatiDeadline = 0;
-        if ($user && $user->role === 'Staff') {
+        $isStaffOnly = $user && $user->hasRole('Staff') && ! $user->hasRole('Supervisor', 'Director');
+
+        if ($isStaffOnly) {
             $tugasSaya = $user->projects()
                 ->where('status_pekerjaan', 'On Progress')
                 ->count();
 
-            $tugasSelesai = $user->projects()
-                ->where('status_pekerjaan', 'Completed')
-                ->count();
+            $totalTugasSaya = $user->projects()->count();
 
             $laporanMendekatiDeadline = $user->projects()
                 ->where('status_pekerjaan', 'On Progress')
@@ -38,15 +38,13 @@ class DashboardController extends Controller
                 ->count();
         }
 
-        if ($user && $user->role === 'Staff') {
+        if ($isStaffOnly) {
             $recentProjects = $user->projects()
-                ->with(['customer', 'endUser'])
                 ->latest('projects.created_at')
                 ->take(5)
                 ->get();
         } else {
-            $recentProjects = Project::with(['customer', 'endUser'])
-                ->latest()
+            $recentProjects = Project::latest()
                 ->take(5)
                 ->get();
         }
@@ -57,7 +55,7 @@ class DashboardController extends Controller
             'totalProyekSelesai',
             'pendingReports',
             'tugasSaya',
-            'tugasSelesai',
+            'totalTugasSaya',
             'laporanMendekatiDeadline',
             'recentProjects'
         ));

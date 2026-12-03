@@ -69,10 +69,6 @@ class User extends Authenticatable
         $myAliases = [$myRole];
         if (in_array($myRole, ['director', 'direktur'])) {
             $myAliases = ['director', 'direktur'];
-        } elseif (in_array($myRole, ['logistics', 'logistik'])) {
-            $myAliases = ['logistics', 'logistik'];
-        } elseif (in_array($myRole, ['finance', 'keuangan'])) {
-            $myAliases = ['finance', 'keuangan'];
         }
 
         $targets = [];
@@ -83,12 +79,6 @@ class User extends Authenticatable
                 if ($subNorm === 'director' || $subNorm === 'direktur') {
                     $targets[] = 'director';
                     $targets[] = 'direktur';
-                } elseif ($subNorm === 'logistics' || $subNorm === 'logistik') {
-                    $targets[] = 'logistics';
-                    $targets[] = 'logistik';
-                } elseif ($subNorm === 'finance' || $subNorm === 'keuangan') {
-                    $targets[] = 'finance';
-                    $targets[] = 'keuangan';
                 }
             }
         }

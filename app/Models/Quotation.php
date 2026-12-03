@@ -10,11 +10,24 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Quotation extends Model
 {
+    public const PERIHAL_OPTIONS = [
+        'QTD' => 'Quotation',
+        'LTD' => 'Letter',
+        'BATD' => 'Berita Acara',
+    ];
+
     protected $fillable = [
         'no_quotation',
+        'perihal',
+        'company_code',
+        'initial_code',
+        'tanggal_surat',
         'judul',
-        'customer_id',
-        'end_user_id',
+        'customer_name',
+        'sales_id',
+        'sales_name',
+        'end_user_name',
+        'keterangan',
         'status',
         'valid_until',
         'total',
@@ -26,19 +39,31 @@ class Quotation extends Model
 
     protected $casts = [
         'status' => QuotationStatus::class,
+        'tanggal_surat' => 'date',
         'valid_until' => 'date',
         'total' => 'decimal:2',
         'approved_at' => 'datetime',
     ];
 
-    public function customer(): BelongsTo
+    public function getPerihalLabelAttribute(): string
     {
-        return $this->belongsTo(Customer::class);
+        return self::PERIHAL_OPTIONS[$this->perihal] ?? (string) $this->perihal;
     }
 
-    public function endUser(): BelongsTo
+    public function getDisplayTitleAttribute(): string
     {
-        return $this->belongsTo(EndUser::class);
+        if (! empty($this->judul)) {
+            return $this->judul;
+        }
+
+        return $this->customer_name
+            ? "{$this->perihal_label} - {$this->customer_name}"
+            : $this->perihal_label;
+    }
+
+    public function sales(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'sales_id');
     }
 
     public function creator(): BelongsTo
@@ -61,11 +86,6 @@ class Quotation extends Model
         return $this->hasOne(QuotationVersion::class)->ofMany('version_no', 'max');
     }
 
-    public function verifications(): HasMany
-    {
-        return $this->hasMany(QuotationVerification::class);
-    }
-
     public function logs(): HasMany
     {
         return $this->hasMany(QuotationLog::class)->latest('id');
@@ -74,18 +94,5 @@ class Quotation extends Model
     public function project(): HasOne
     {
         return $this->hasOne(Project::class);
-    }
-
-    public function allVerified(): bool
-    {
-        return $this->verifications()
-            ->whereIn('jenis', ['alat', 'biaya', 'pembayaran'])
-            ->where('status', 'verified')
-            ->count() === 3;
-    }
-
-    public function verificationFor(string $jenis): ?QuotationVerification
-    {
-        return $this->verifications->firstWhere('jenis', $jenis);
     }
 }

@@ -9,7 +9,7 @@ class QuotationPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->hasRole('Supervisor', 'Director', 'Finance', 'Logistics');
+        return $user->hasRole('Supervisor', 'Director');
     }
 
     public function view(User $user, Quotation $quotation): bool
@@ -32,29 +32,9 @@ class QuotationPolicy
         return $user->hasRole('Supervisor');
     }
 
-    public function convert(User $user, Quotation $quotation): bool
-    {
-        return $user->hasRole('Supervisor');
-    }
-
     public function closeLost(User $user, Quotation $quotation): bool
     {
         return $user->hasRole('Supervisor');
-    }
-
-    public function verifyAlat(User $user, Quotation $quotation): bool
-    {
-        return $user->hasRole('Logistics') && $user->id !== $quotation->created_by;
-    }
-
-    public function verifyBiaya(User $user, Quotation $quotation): bool
-    {
-        return $user->hasRole('Finance') && $user->id !== $quotation->created_by;
-    }
-
-    public function verifyPembayaran(User $user, Quotation $quotation): bool
-    {
-        return $user->hasRole('Finance') && $user->id !== $quotation->created_by;
     }
 
     public function approve(User $user, Quotation $quotation): bool
@@ -65,11 +45,6 @@ class QuotationPolicy
     public function reject(User $user, Quotation $quotation): bool
     {
         return $user->hasRole('Director') && $user->id !== $quotation->created_by;
-    }
-
-    public function downloadFile(User $user, Quotation $quotation): bool
-    {
-        return $this->view($user, $quotation);
     }
 
     public function downloadPdf(User $user, Quotation $quotation): bool

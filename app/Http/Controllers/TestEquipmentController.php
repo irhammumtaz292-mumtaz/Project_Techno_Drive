@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\TestEquipment;
-use Illuminate\Support\Str;
+use App\Models\TestingTool;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -29,6 +29,12 @@ class TestEquipmentController extends Controller
         return view('equipments.create');
     }
 
+    // Alias storeTool
+    public function storeTool(Request $request)
+    {
+        return $this->store($request);
+    }
+
     public function store(Request $request)
     {
         $userRole = strtolower(trim(Auth::user()->role ?? ''));
@@ -39,7 +45,6 @@ class TestEquipmentController extends Controller
             'brand_model' => 'required|string|max:255',
             'unit_count'  => 'required|integer|min:1',
             'status'      => 'nullable|string',
-            'serial_number' => 'nullable|string|max:255|unique:test_equipments,serial_number',
         ], [
             'name.required'        => 'Nama & Jenis Alat wajib diisi.',
             'brand_model.required' => 'Merek & Model wajib diisi.',
@@ -51,19 +56,22 @@ class TestEquipmentController extends Controller
         $normalizedStatus = in_array($statusInput, ['sedang dipinjam', 'sedang_dipinjam']) ? 'sedang_dipinjam' : 'tersedia';
         $statusDb = ($normalizedStatus === 'sedang_dipinjam') ? 'Sedang Dipinjam' : 'Tersedia';
 
-        $serial = $request->input('serial_number');
-        $equipment = TestEquipment::create([
+        // 1. Simpan ke tabel testing_tools
+        $tool = TestingTool::create([
+            'name'        => $request->name,
+            'brand_model' => $request->brand_model,
+            'unit_count'  => $request->unit_count,
+            'status'      => $normalizedStatus,
+        ]);
+
+        // 2. Simpan ke tabel test_equipments
+        TestEquipment::create([
             'name'          => $request->name,
             'brand_model'   => $request->brand_model,
             'unit_count'    => $request->unit_count,
-            'serial_number' => $serial ?: 'TMP-' . Str::uuid(),
+            'serial_number' => $request->serial_number ?? ($request->brand_model . '-' . str_pad($tool->id, 3, '0', STR_PAD_LEFT)),
             'status'        => $statusDb,
         ]);
-
-        // Tanpa nomor seri dari form: turunkan dari merek/model + id (unik karena id unik).
-        if (! $serial) {
-            $equipment->update(['serial_number' => $request->brand_model . '-' . str_pad($equipment->id, 3, '0', STR_PAD_LEFT)]);
-        }
 
         return redirect()->route('equipments.index')->with('success', 'Alat uji berhasil ditambahkan.');
     }
@@ -80,17 +88,16 @@ class TestEquipmentController extends Controller
         $userRole = strtolower(trim(Auth::user()->role ?? ''));
         abort_unless(in_array($userRole, ['logistics', 'logistik']), 403, 'Akses ditolak. Hanya Logistik yang dapat mengedit alat.');
 
-        $minUnits = max(1, $equipment->borrowedUnits());
         $request->validate([
             'name'        => 'required|string|max:255',
             'brand_model' => 'required|string|max:255',
-            'unit_count'  => "required|integer|min:{$minUnits}",
+            'unit_count'  => 'required|integer|min:1',
             'status'      => 'nullable|string',
         ], [
             'name.required'        => 'Nama & Jenis Alat wajib diisi.',
             'brand_model.required' => 'Merek & Model wajib diisi.',
             'unit_count.required'  => 'Jumlah Unit wajib diisi.',
-            'unit_count.min'       => "Jumlah Unit minimal {$minUnits} (sesuai unit yang sedang dipinjam proyek aktif).",
+            'unit_count.min'       => 'Jumlah Unit minimal 1.',
         ]);
 
         $statusInput = $request->status ? strtolower(trim($request->status)) : 'tersedia';
@@ -104,6 +111,16 @@ class TestEquipmentController extends Controller
             'status'      => $statusDb,
         ]);
 
+        $tool = TestingTool::where('name', $equipment->name)->first();
+        if ($tool) {
+            $tool->update([
+                'name'        => $request->name,
+                'brand_model' => $request->brand_model,
+                'unit_count'  => $request->unit_count,
+                'status'      => $normalizedStatus,
+            ]);
+        }
+
         return redirect()->route('equipments.index')->with('success', 'Data alat uji berhasil diperbarui.');
     }
 
@@ -111,6 +128,8 @@ class TestEquipmentController extends Controller
     {
         $userRole = strtolower(trim(Auth::user()->role ?? ''));
         abort_unless(in_array($userRole, ['logistics', 'logistik']), 403, 'Akses ditolak.');
+        
+        TestingTool::where('name', $equipment->name)->delete();
         $equipment->delete();
 
         return redirect()->route('equipments.index')->with('success', 'Alat uji berhasil dihapus.');
@@ -124,6 +143,11 @@ class TestEquipmentController extends Controller
 
         $newStatus = ($equipment->status === 'Tersedia') ? 'Sedang Dipinjam' : 'Tersedia';
         $equipment->update(['status' => $newStatus]);
+
+        $tool = TestingTool::where('name', $equipment->name)->first();
+        if ($tool) {
+            $tool->update(['status' => ($newStatus === 'Tersedia') ? 'tersedia' : 'sedang_dipinjam']);
+        }
 
         return back()->with('success', 'Status alat "' . $equipment->name . '" berhasil diubah menjadi ' . $newStatus . '.');
     }

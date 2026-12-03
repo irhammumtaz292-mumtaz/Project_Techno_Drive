@@ -37,8 +37,6 @@
                         <option value="Staff">Staff (Teknisi)</option>
                         <option value="Supervisor">Supervisor</option>
                         <option value="Director">Director</option>
-                        <option value="Finance">Finance</option>
-                        <option value="Logistics">Logistics</option>
                     </select>
                 </div>
                 <button type="submit" class="btn btn-primary">Simpan Akun</button>

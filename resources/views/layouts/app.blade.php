@@ -94,8 +94,8 @@
                             $userRoleNorm = strtolower(trim(Auth::user()->role ?? ''));
                         @endphp
 
-                        @if(in_array($userRoleNorm, ['supervisor', 'director', 'direktur', 'finance', 'keuangan', 'logistics', 'logistik']))
-                        <!-- Quotation (Supervisor, Director, Finance, Logistics) -->
+                        @if(in_array($userRoleNorm, ['supervisor', 'director', 'direktur']))
+                        <!-- Quotation (Supervisor, Director) -->
                         <li class="{{ request()->routeIs('quotations.*') ? 'active mm-active' : '' }}">
                             <a href="{{ route('quotations.index') }}">
                                 <i class="bi bi-file-earmark-text"></i>
@@ -105,41 +105,11 @@
                         @endif
 
                         @if(in_array($userRoleNorm, ['supervisor']))
-                        <!-- 03: Master Data (Customer, End User, Staff) -->
-                        @php
-                            $isMasterActive = request()->routeIs('customers.*', 'end_users.*', 'staffs.*');
-                        @endphp
-                        <li class="{{ $isMasterActive ? 'active mm-active' : '' }}">
-                            <a class="has-arrow" href="javascript:void(0);" aria-expanded="{{ $isMasterActive ? 'true' : 'false' }}">
-                                <i class="bi bi-database"></i>
-                                <span class="mini-click-non">Master Data</span>
-                            </a>
-                            <ul class="submenu-angle" style="{{ $isMasterActive ? 'display:block;' : '' }}">
-                                <li class="{{ request()->routeIs('customers.*') ? 'active' : '' }}">
-                                    <a title="Data Customer" href="{{ route('customers.index') }}">
-                                        <span class="mini-sub-pro"><i class="bi bi-building me-1" style="font-size:11px;"></i> Customer</span>
-                                    </a>
-                                </li>
-                                <li class="{{ request()->routeIs('end_users.*') ? 'active' : '' }}">
-                                    <a title="Data End User" href="{{ route('end_users.index') }}">
-                                        <span class="mini-sub-pro"><i class="bi bi-person-badge me-1" style="font-size:11px;"></i> End User</span>
-                                    </a>
-                                </li>
-                                <li class="{{ request()->routeIs('staffs.*') ? 'active' : '' }}">
-                                    <a title="Data Staff" href="{{ route('staffs.index') }}">
-                                        <span class="mini-sub-pro"><i class="bi bi-people me-1" style="font-size:11px;"></i> Data Staff</span>
-                                    </a>
-                                </li>
-                            </ul>
-                        </li>
-                        @endif
-
-                        @if(in_array($userRoleNorm, ['supervisor', 'director', 'direktur', 'logistics', 'logistik']))
-                        <!-- Alat Uji (menu tunggal; hak akses sama dengan route equipments) -->
-                        <li class="{{ request()->routeIs('equipments.*') ? 'active mm-active' : '' }}">
-                            <a href="{{ route('equipments.index') }}">
-                                <i class="bi bi-box-seam"></i>
-                                <span class="mini-click-non">Alat Uji</span>
+                        <!-- 03: Data Staff -->
+                        <li class="{{ request()->routeIs('staffs.*') ? 'active mm-active' : '' }}">
+                            <a href="{{ route('staffs.index') }}">
+                                <i class="bi bi-people"></i>
+                                <span class="mini-click-non">Data Staff</span>
                             </a>
                         </li>
                         @endif
@@ -175,7 +145,7 @@
 
                         <!-- Search Bar -->
                         <div class="nk-header-search d-none d-lg-block">
-                            <input type="text" class="nk-search-input" placeholder="Cari proyek, customer...">
+                            <input type="text" class="nk-search-input" placeholder="Cari proyek...">
                             <i class="bi bi-search nk-search-icon"></i>
                         </div>
 

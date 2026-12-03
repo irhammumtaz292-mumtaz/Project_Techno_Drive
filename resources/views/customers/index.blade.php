@@ -17,7 +17,7 @@
 
         @if(session('success'))
         <div class="alert alert-success alert-dismissible fade show border-0 border-start border-4 border-success mb-3" role="alert" style="border-radius:4px; background:#F0FDF4; color:#166534;">
-            <i class="bi bi-check-circle-fill me-2" style="color:var(--nk-success);"></i><strong>[ BERHASIL ]</strong> {{ session('success') }}
+            <i class="bi bi-check-circle-fill me-2" style="color:#10B981;"></i><strong>[ BERHASIL ]</strong> {{ session('success') }}
             <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
         </div>
         @endif
@@ -43,7 +43,7 @@
                             <tbody>
                                 @forelse($customers as $index => $customer)
                                 <tr>
-                                    <td class="ps-3 font-mono-tech" style="font-size:12px; color:var(--nk-text-muted);">
+                                    <td class="ps-3 font-mono-tech" style="font-size:12px; color:#6B7280;">
                                         {{ $customers->firstItem() + $index }}
                                     </td>
                                     <td>

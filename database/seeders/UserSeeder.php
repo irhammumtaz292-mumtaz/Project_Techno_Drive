@@ -15,11 +15,9 @@ class UserSeeder extends Seeder
         }
 
         $users = [
-            ['Supervisor',    'supervisor@technodrive.com', 'Supervisor'],
-            ['Director',      'directur@technodrive.com',   'Director'],
-            ['Teknisi',       'staff@technodrive.com',      'Staff'],
-            ['Tim Finance',   'finance@technodrive.com',    'Finance'],
-            ['Tim Logistics', 'logistik@technodrive.com',   'Logistics'],
+            ['Supervisor', 'supervisor@technodrive.com', 'Supervisor'],
+            ['Director',   'directur@technodrive.com',   'Director'],
+            ['Teknisi',    'staff@technodrive.com',      'Staff'],
         ];
 
         foreach ($users as [$name, $email, $role]) {

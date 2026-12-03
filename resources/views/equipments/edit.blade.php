@@ -84,7 +84,7 @@
                             </label>
                             <select name="status" class="form-select" required>
                                 <option value="Tersedia" {{ old('status', $equipment->status) == 'Tersedia' ? 'selected' : '' }}>Tersedia</option>
-                                <option value="Sedang Dipinjam" {{ in_array(strtolower(old('status', $equipment->status)), ['sedang dipinjam', 'sedang_dipinjam', 'sedang dipakai']) ? 'selected' : '' }}>Sedang Dipinjam</option>
+                                <option value="Sedang Dipinjam" {{ in_array(old('status', $equipment->status), ['Sedang Dipinjam', 'sedang_dipinjam']) ? 'selected' : '' }}>Sedang Dipinjam</option>
                             </select>
                         </div>
 

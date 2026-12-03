@@ -75,40 +75,14 @@
                                         Customer (Perusahaan Pemesan)
                                     </th>
                                     <td>
-                                        <strong class="text-dark">{{ $project->customer->name ?? '-' }}</strong>
-                                        @if($project->customer && $project->customer->contact_person)
-                                            <br><small class="text-muted"><i class="bi bi-person me-1"></i>Kontak: {{ $project->customer->contact_person }}</small>
-                                        @endif
-                                        @if($project->customer && $project->customer->address)
-                                            <br><small class="text-muted"><i class="bi bi-geo-alt me-1"></i>{{ $project->customer->address }}</small>
-                                        @endif
+                                        <strong class="text-dark">{{ $project->customer_name ?: '-' }}</strong>
                                     </td>
                                 </tr>
                                 <tr>
                                     <th style="background: var(--bg-offwhite) !important; color: var(--nk-text-secondary) !important; border-bottom: 1px solid var(--border-hairline) !important;">
                                         End User
                                     </th>
-                                    <td><strong class="text-dark">{{ $project->endUser->name ?? '-' }}</strong></td>
-                                </tr>
-                                <tr>
-                                    <th style="background: var(--bg-offwhite) !important; color: var(--nk-text-secondary) !important; border-bottom: 1px solid var(--border-hairline) !important;">
-                                        Lokasi Pekerjaan
-                                    </th>
-                                    <td>
-                                        <i class="bi bi-geo-alt-fill text-danger me-1"></i>
-                                        {{ $project->endUser->location ?? '-' }}
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <th style="background: var(--bg-offwhite) !important; color: var(--nk-text-secondary) !important; border-bottom: 1px solid var(--border-hairline) !important;">
-                                        PIC End User &amp; No. HP
-                                    </th>
-                                    <td>
-                                        <span class="fw-semibold text-dark">{{ $project->endUser->pic_name ?? '-' }}</span>
-                                        @if($project->endUser && $project->endUser->pic_phone)
-                                            <span class="text-muted ms-2">(<i class="bi bi-telephone me-1"></i>{{ $project->endUser->pic_phone }})</span>
-                                        @endif
-                                    </td>
+                                    <td><strong class="text-dark">{{ $project->end_user_name ?: '-' }}</strong></td>
                                 </tr>
                                 <tr>
                                     <th style="background: var(--bg-offwhite) !important; color: var(--nk-text-secondary) !important; border-bottom: 1px solid var(--border-hairline) !important;">
@@ -271,25 +245,11 @@
                         <div class="product-status-wrap h-100 mb-0">
                             <div class="td-section-label">[ E // ALAT UJI ]</div>
                             <h4>Peralatan Digunakan</h4>
-                            <ul class="list-group list-group-flush mt-2">
-                                @forelse($project->equipments as $eq)
-                                <li class="list-group-item px-0" style="border-color:#F1F1F0;">
-                                    <div class="d-flex justify-content-between align-items-center">
-                                        <strong class="text-dark"><i class="bi bi-tools text-secondary me-2"></i>{{ $eq->name }}</strong>
-                                        <span class="badge bg-light text-dark border font-mono-tech" style="font-size:10px;">SN: {{ $eq->serial_number }}</span>
-                                    </div>
-                                    <small class="text-muted ms-4 d-block">
-                                        Dipinjam: <strong>{{ $eq->pivot->qty ?? 1 }} unit</strong> |
-                                        Status: <span class="badge bg-secondary" style="font-size:10px;">{{ $eq->status }}</span>
-                                        @if($eq->calibration_expiry)
-                                            | Kalibrasi s/d: {{ \Carbon\Carbon::parse($eq->calibration_expiry)->format('d/m/Y') }}
-                                        @endif
-                                    </small>
-                                </li>
-                                @empty
-                                <li class="list-group-item px-0 text-muted font-mono-tech" style="font-size:12px;">Tidak ada alat uji yang dipinjam.</li>
-                                @endforelse
-                            </ul>
+                            @if(!empty($project->alat_uji))
+                                <div class="mt-2 text-dark" style="font-size:13.5px; white-space: pre-line;">{{ $project->alat_uji }}</div>
+                            @else
+                                <p class="mt-2 mb-0 text-muted font-mono-tech" style="font-size:12px;">Tidak ada catatan alat uji.</p>
+                            @endif
                         </div>
                     </div>
                 </div>
@@ -314,6 +274,16 @@
                             <span class="badge-status-active px-3 py-2"><i class="bi bi-arrow-repeat me-1"></i>ON PROGRESS</span>
                         @endif
                     </div>
+
+                    @if($project->status_pekerjaan !== 'Completed' && auth()->user()?->hasRole('Supervisor', 'Director'))
+                        <form method="POST" action="{{ route('projects.complete', $project) }}"
+                              onsubmit="return confirm('Tandai proyek ini selesai?')">
+                            @csrf
+                            <button type="submit" class="btn btn-success w-100 mt-2">
+                                <i class="bi bi-check2-circle me-1"></i>Tandai Selesai
+                            </button>
+                        </form>
+                    @endif
                 </div>
 
                 <!-- KARTU 2: FINAL REPORT -->
@@ -368,15 +338,15 @@
                         @endif
                     </div>
 
-                    @if($project->status_pekerjaan === 'On Progress' && auth()->user()?->hasRole('Staff') && ! auth()->user()?->hasRole('Supervisor', 'Director', 'Finance', 'Logistics'))
+                    @if(auth()->user()?->hasRole('Staff') && ! auth()->user()?->hasRole('Supervisor', 'Director'))
                         <form method="POST" action="{{ route('projects.final-reports.store', $project) }}" enctype="multipart/form-data" class="pt-3 border-top">
                             @csrf
                             <label class="form-label fw-semibold small mb-1">Upload Final Report</label>
-                            <input type="file" name="file" class="form-control form-control-sm mb-2" accept=".pdf,.doc,.docx" required>
+                            <input type="file" name="file" class="form-control form-control-sm mb-2" accept=".pdf,.doc,.docx,.zip" required>
                             @error('file')
                                 <div class="text-danger small mb-2">{{ $message }}</div>
                             @enderror
-                            <small class="text-muted d-block mb-2" style="font-size:11px;">Format: PDF, DOC, DOCX (maks. 10 MB)</small>
+                            <small class="text-muted d-block mb-2" style="font-size:11px;">Format: PDF, DOC, DOCX, ZIP (maks. 10 MB)</small>
                             <button type="submit" class="btn-td-orange w-100 justify-content-center">
                                 <i class="bi bi-upload me-1"></i>Unggah Laporan
                             </button>
