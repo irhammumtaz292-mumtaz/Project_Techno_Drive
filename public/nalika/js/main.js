@@ -160,8 +160,9 @@ function initScrollToTop() {
   btn.href = '#';
   btn.innerHTML = '<i class="bi bi-chevron-up"></i>';
   btn.style.cssText = 'display:none;position:fixed;bottom:20px;right:20px;z-index:9999;' +
-    'width:40px;height:40px;line-height:40px;text-align:center;border-radius:4px;' +
-    'background:#ec4445;color:#fff;font-size:18px;text-decoration:none;transition:opacity 0.3s;';
+    'width:40px;height:40px;line-height:40px;text-align:center;border-radius:8px;' +
+    'background:#000000;color:#FFFFFF;font-size:18px;text-decoration:none;' +
+    'box-shadow:var(--td-shadow-md, 0 4px 12px rgba(0,0,0,0.15));transition:opacity 0.25s;';
   document.body.appendChild(btn);
 
   window.addEventListener('scroll', function () {

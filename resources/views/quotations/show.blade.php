@@ -4,14 +4,14 @@
 @section('page-title', 'Detail Quotation')
 
 @section('breadcrumb-actions')
-    <div class="d-flex gap-2">
+    <div class="d-flex flex-wrap gap-2">
         @if($activeVersion && $activeVersion->isLocked())
-            <a href="{{ route('quotations.pdf', [$quotation, $activeVersion]) }}" class="btn-td-orange">
+            <a href="{{ route('quotations.pdf', [$quotation, $activeVersion]) }}" class="td-btn td-btn-primary td-btn-sm">
                 <i class="bi bi-file-earmark-pdf"></i>
                 <span>Cetak PDF v{{ $activeVersion->version_no }}</span>
             </a>
         @endif
-        <a href="{{ route('quotations.index') }}" class="btn-td-dark">
+        <a href="{{ route('quotations.index') }}" class="td-btn td-btn-secondary td-btn-sm">
             <i class="bi bi-arrow-left"></i>
             <span>Kembali</span>
         </a>
@@ -33,35 +33,24 @@
 <div class="product-status mg-b-30">
     <div class="container-fluid">
 
-        @if(session('success'))
-        <div class="alert alert-success alert-dismissible fade show border-0 border-start border-4 border-success mb-3" role="alert">
-            <i class="bi bi-check-circle-fill me-2"></i><strong>[ BERHASIL ]</strong> {{ session('success') }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-        </div>
-        @endif
+        @include('partials.alerts')
 
-        @if(session('error'))
-        <div class="alert alert-danger alert-dismissible fade show border-0 border-start border-4 border-danger mb-3" role="alert">
-            <i class="bi bi-exclamation-triangle-fill me-2"></i><strong>[ PERHATIAN ]</strong> {{ session('error') }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-        </div>
-        @endif
-
-        <div class="white-box mb-4 p-3 d-flex flex-wrap align-items-center justify-content-between" style="background: var(--carbon) !important; border-left: 4px solid var(--accent-orange) !important; border-radius: 6px !important;">
-            <div class="d-flex flex-wrap align-items-center gap-3">
-                <span class="font-mono-tech fw-bold" style="color: var(--accent-orange); font-size: 16px;">
+        <!-- Quotation Header Banner -->
+        <div class="td-dossier-bar d-flex flex-wrap align-items-center justify-content-between gap-3">
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <span class="td-mono td-code-text me-1" style="font-size: 16px;">
                     {{ $quotation->no_quotation }}
                 </span>
-                <span class="badge {{ $quotation->status->badgeClass() }}">{{ $quotation->status->label() }}</span>
+                <span class="{{ $quotation->status->badgeClass() }}">{{ $quotation->status->label() }}</span>
                 @if($activeVersion?->isLocked())
-                    <span class="badge bg-secondary">v{{ $activeVersion->version_no }} LOCKED</span>
+                    <span class="td-badge td-badge-neutral"><i class="bi bi-lock-fill"></i>v{{ $activeVersion->version_no }} LOCKED</span>
                 @elseif($activeVersion)
-                    <span class="badge bg-light text-dark">v{{ $activeVersion->version_no }}</span>
+                    <span class="td-badge td-badge-info">v{{ $activeVersion->version_no }} AKTIF</span>
                 @endif
             </div>
-            <div class="d-flex align-items-center gap-2 mt-2 mt-md-0">
+            <div class="d-flex align-items-center gap-2">
                 <form method="GET" action="{{ route('quotations.show', $quotation) }}" class="d-flex align-items-center gap-2">
-                    <label class="small mb-0" style="color: var(--bg-white);">Versi:</label>
+                    <label class="small text-muted fw-semibold mb-0">Versi:</label>
                     <select name="version" class="form-select form-select-sm" onchange="this.form.submit()" style="width: auto;">
                         @foreach($quotation->versions as $v)
                             <option value="{{ $v->version_no }}" @selected($activeVersion?->id === $v->id)>
@@ -75,89 +64,93 @@
 
         <div class="row g-4">
             <div class="col-xl-8">
-                <div class="product-status-wrap mb-4">
-                    <div class="d-flex justify-content-between align-items-start mb-3">
+                <div class="td-card">
+                    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
                         <div>
-                            <h4 class="mb-1">{{ $quotation->perihal ?: 'QTD' }} : {{ $quotation->perihal_label }}</h4>
+                            <div class="td-section-label">INFORMASI SURAT &amp; PENAWARAN</div>
+                            <h4 class="td-card-title mb-1">{{ $quotation->perihal ?: 'QTD' }} : {{ $quotation->perihal_label }}</h4>
                             <small class="text-muted">
-                                Nomor Surat: <span class="font-mono-tech fw-semibold">{{ $quotation->no_quotation }}</span> &middot;
-                                Tanggal: <span class="font-mono-tech">{{ $quotation->tanggal_surat?->format('m/d/Y') ?? ($quotation->created_at?->format('m/d/Y') ?? '-') }}</span> &middot;
+                                Nomor Surat: <span class="td-mono fw-semibold text-dark">{{ $quotation->no_quotation }}</span> &middot;
+                                Tanggal: <span class="td-mono">{{ $quotation->tanggal_surat?->format('m/d/Y') ?? ($quotation->created_at?->format('m/d/Y') ?? '-') }}</span> &middot;
                                 Dibuat oleh {{ $quotation->creator->name ?? '-' }}
                             </small>
                         </div>
                         @if($canEditStatus)
                             @can('update', $quotation)
-                            <a href="{{ route('quotations.edit', $quotation) }}" class="btn btn-sm btn-outline-dark">
-                                <i class="bi bi-pencil-square me-1"></i>Edit / Revisi
+                            <a href="{{ route('quotations.edit', $quotation) }}" class="td-btn td-btn-secondary td-btn-sm">
+                                <i class="bi bi-pencil-square"></i>
+                                <span>Edit / Revisi</span>
                             </a>
                             @endcan
                         @endif
                     </div>
 
-                    <table class="table-td-nalika mb-4">
-                        <tbody>
-                            <tr>
-                                <th style="width: 28%; background: var(--bg-offwhite) !important; color: var(--nk-text-secondary) !important;">NOMOR SURAT</th>
-                                <td class="font-mono-tech fw-bold">{{ $quotation->no_quotation }}</td>
-                            </tr>
-                            <tr>
-                                <th style="background: var(--bg-offwhite) !important; color: var(--nk-text-secondary) !important;">PERIHAL</th>
-                                <td>{{ $quotation->perihal ?: 'QTD' }} : {{ $quotation->perihal_label }}</td>
-                            </tr>
-                            <tr>
-                                <th style="background: var(--bg-offwhite) !important; color: var(--nk-text-secondary) !important;">TANGGAL (MM/DD/YYYY)</th>
-                                <td class="font-mono-tech">{{ $quotation->tanggal_surat?->format('m/d/Y') ?? ($quotation->created_at?->format('m/d/Y') ?? '-') }}</td>
-                            </tr>
-                            <tr>
-                                <th style="background: var(--bg-offwhite) !important; color: var(--nk-text-secondary) !important;">PROJECT TITLE</th>
-                                <td>{{ $quotation->display_title }}</td>
-                            </tr>
-                            <tr>
-                                <th style="background: var(--bg-offwhite) !important; color: var(--nk-text-secondary) !important;">CUSTOMER</th>
-                                <td>{{ $quotation->customer_name ?: '-' }}</td>
-                            </tr>
-                            <tr>
-                                <th style="background: var(--bg-offwhite) !important; color: var(--nk-text-secondary) !important;">CONTACT PERSON</th>
-                                <td>{{ ($snapshot['contact_person'] ?? '') !== '' ? $snapshot['contact_person'] : '-' }}</td>
-                            </tr>
-                            <tr>
-                                <th style="background: var(--bg-offwhite) !important; color: var(--nk-text-secondary) !important;">PRICE VALIDITY</th>
-                                <td class="font-mono-tech">{{ $quotation->valid_until?->format('m/d/Y') ?? '-' }}</td>
-                            </tr>
-                            <tr>
-                                <th style="background: var(--bg-offwhite) !important; color: var(--nk-text-secondary) !important;">SALES (SUPERVISOR)</th>
-                                <td>{{ $quotation->sales_name ?: ($quotation->sales->name ?? '-') }}</td>
-                            </tr>
-                            <tr>
-                                <th style="background: var(--bg-offwhite) !important; color: var(--nk-text-secondary) !important;">END USER</th>
-                                <td>{{ $quotation->end_user_name ?: '-' }}</td>
-                            </tr>
-                            <tr>
-                                <th style="background: var(--bg-offwhite) !important; color: var(--nk-text-secondary) !important;">KETERANGAN</th>
-                                <td style="white-space: pre-line;">{{ $quotation->keterangan ?: '-' }}</td>
-                            </tr>
-                            <tr>
-                                <th style="background: var(--bg-offwhite) !important; color: var(--nk-text-secondary) !important;">DETAIL TESTING ITEM</th>
-                                <td style="white-space: pre-line;">{{ ($snapshot['detail_testing_item'] ?? '') !== '' ? $snapshot['detail_testing_item'] : '-' }}</td>
-                            </tr>
-                            <tr>
-                                <th style="background: var(--bg-offwhite) !important; color: var(--nk-text-secondary) !important;">TERMIN</th>
-                                <td>{{ $snapshot['termin'] ?: '-' }}</td>
-                            </tr>
-                            <tr>
-                                <th style="background: var(--bg-offwhite) !important; color: var(--nk-text-secondary) !important;">ASUMSI / EXCLUSION</th>
-                                <td>
-                                    <div><strong>Asumsi:</strong> {{ $snapshot['asumsi'] ?: '-' }}</div>
-                                    <div><strong>Exclusion:</strong> {{ $snapshot['exclusion'] ?: '-' }}</div>
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
+                    <div class="td-table-wrap mb-4">
+                        <table class="td-table td-table-detail">
+                            <tbody>
+                                <tr>
+                                    <th>Nomor Surat</th>
+                                    <td class="td-mono fw-bold">{{ $quotation->no_quotation }}</td>
+                                </tr>
+                                <tr>
+                                    <th>Perihal</th>
+                                    <td>{{ $quotation->perihal ?: 'QTD' }} : {{ $quotation->perihal_label }}</td>
+                                </tr>
+                                <tr>
+                                    <th>Tanggal (MM/DD/YYYY)</th>
+                                    <td class="td-mono">{{ $quotation->tanggal_surat?->format('m/d/Y') ?? ($quotation->created_at?->format('m/d/Y') ?? '-') }}</td>
+                                </tr>
+                                <tr>
+                                    <th>Services</th>
+                                    <td class="fw-semibold">{{ $quotation->display_title }}</td>
+                                </tr>
+                                <tr>
+                                    <th>Customer</th>
+                                    <td>{{ $quotation->customer_name ?: '-' }}</td>
+                                </tr>
+                                <tr>
+                                    <th>Contact Person</th>
+                                    <td>{{ ($snapshot['contact_person'] ?? '') !== '' ? $snapshot['contact_person'] : '-' }}</td>
+                                </tr>
+                                <tr>
+                                    <th>Price Validity</th>
+                                    <td class="td-mono">{{ $quotation->valid_until?->format('m/d/Y') ?? '-' }}</td>
+                                </tr>
+                                <tr>
+                                    <th>Sales (Supervisor)</th>
+                                    <td>{{ $quotation->sales_name ?: ($quotation->sales->name ?? '-') }}</td>
+                                </tr>
+                                <tr>
+                                    <th>End User</th>
+                                    <td>{{ $quotation->end_user_name ?: '-' }}</td>
+                                </tr>
+                                <tr>
+                                    <th>Keterangan</th>
+                                    <td style="white-space: pre-line;">{{ $quotation->keterangan ?: '-' }}</td>
+                                </tr>
+                                <tr>
+                                    <th>Detail Testing Item</th>
+                                    <td style="white-space: pre-line;">{{ ($snapshot['detail_testing_item'] ?? '') !== '' ? $snapshot['detail_testing_item'] : '-' }}</td>
+                                </tr>
+                                <tr>
+                                    <th>Termin</th>
+                                    <td>{{ $snapshot['termin'] ?: '-' }}</td>
+                                </tr>
+                                <tr>
+                                    <th>Asumsi / Exclusion</th>
+                                    <td>
+                                        <div class="mb-1"><strong>Asumsi:</strong> {{ $snapshot['asumsi'] ?: '-' }}</div>
+                                        <div><strong>Exclusion:</strong> {{ $snapshot['exclusion'] ?: '-' }}</div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
 
                     <h5 class="fw-bold mb-2">Rincian Biaya (PPN: {{ ($snapshot['ppn_mode'] ?? 'exclude') === 'include_11' ? 'Include 11%' : 'Exclude' }})</h5>
-                    <div class="table-responsive mb-0">
-                        <table class="table table-sm table-bordered">
-                            <thead class="table-light">
+                    <div class="td-table-wrap mb-0">
+                        <table class="td-table">
+                            <thead>
                                 <tr>
                                     <th>Deskripsi</th>
                                     <th class="text-end">Qty</th>
@@ -171,22 +164,22 @@
                                 @foreach($items as $item)
                                 <tr>
                                     <td>{{ $item['deskripsi'] }}</td>
-                                    <td class="text-end">{{ $item['qty'] }}</td>
+                                    <td class="text-end td-mono">{{ (int) $item['qty'] }}</td>
                                     <td>{{ $item['satuan'] }}</td>
-                                    <td class="text-end">Rp {{ number_format((float) $item['harga_satuan'], 0, ',', '.') }}</td>
-                                    <td class="text-end">Rp {{ number_format((float) ($item['biaya_satuan'] ?? 0), 0, ',', '.') }}</td>
-                                    <td class="text-end fw-semibold">Rp {{ number_format((float) $item['qty'] * (float) $item['harga_satuan'], 0, ',', '.') }}</td>
+                                    <td class="text-end td-mono">Rp {{ number_format((float) $item['harga_satuan'], 0, ',', '.') }}</td>
+                                    <td class="text-end td-mono">Rp {{ number_format((float) ($item['biaya_satuan'] ?? 0), 0, ',', '.') }}</td>
+                                    <td class="text-end td-mono fw-semibold">Rp {{ number_format((float) $item['qty'] * (float) $item['harga_satuan'], 0, ',', '.') }}</td>
                                 </tr>
                                 @endforeach
                             </tbody>
                             <tfoot>
                                 <tr>
-                                    <th colspan="5" class="text-end">Margin</th>
-                                    <th class="text-end">{{ number_format((float) ($activeVersion->margin_percent ?? 0), 2) }}%</th>
+                                    <th colspan="5" class="text-end fw-semibold">Margin</th>
+                                    <th class="text-end td-mono">{{ number_format((float) ($activeVersion->margin_percent ?? 0), 2) }}%</th>
                                 </tr>
                                 <tr>
-                                    <th colspan="5" class="text-end">Total Quotation</th>
-                                    <th class="text-end" style="color: var(--accent-orange);">
+                                    <th colspan="5" class="text-end fw-bold">Total Quotation</th>
+                                    <th class="text-end td-mono fw-bold" style="color: var(--td-brand) !important;">
                                         Rp {{ number_format((float) ($activeVersion->total ?? $quotation->total), 0, ',', '.') }}
                                     </th>
                                 </tr>
@@ -196,16 +189,17 @@
                 </div>
 
                 <!-- Timeline Log -->
-                <div class="product-status-wrap">
-                    <h5 class="fw-bold mb-3">Riwayat Aktivitas (Append-Only)</h5>
+                <div class="td-card mb-0">
+                    <div class="td-section-label">AUDIT TRAIL</div>
+                    <h4 class="td-card-title">Riwayat Aktivitas (Append-Only)</h4>
                     <ul class="list-group list-group-flush">
                         @forelse($quotation->logs as $log)
-                        <li class="list-group-item px-0">
-                            <div class="d-flex justify-content-between">
-                                <strong>{{ strtoupper(str_replace('_', ' ', $log->event)) }}</strong>
-                                <small class="text-muted">{{ $log->created_at?->format('d/m/Y H:i') }}</small>
+                        <li class="list-group-item px-0 py-2">
+                            <div class="d-flex justify-content-between align-items-center gap-2">
+                                <strong style="font-size: 13px;">{{ strtoupper(str_replace('_', ' ', $log->event)) }}</strong>
+                                <small class="text-muted td-mono">{{ $log->created_at?->format('d/m/Y H:i') }}</small>
                             </div>
-                            <div class="small text-muted">
+                            <div class="small text-muted mt-1">
                                 Oleh: {{ $log->user->name ?? '-' }}
                                 @if(!empty($log->data))
                                     &middot; {{ json_encode($log->data, JSON_UNESCAPED_UNICODE) }}
@@ -221,23 +215,24 @@
 
             <div class="col-xl-4">
                 <!-- Panel Aksi Workflow -->
-                <div class="product-status-wrap">
-                    <h5 class="fw-bold mb-3">Aksi Workflow</h5>
+                <div class="td-card td-card-accent-top mb-0">
+                    <div class="td-section-label">WORKFLOW STATUS</div>
+                    <h4 class="td-card-title">Aksi Workflow</h4>
 
                     @if($quotation->status === \App\Enums\QuotationStatus::DEAL)
                         @can('submit', $quotation)
                         @if($quotation->project)
-                            <div class="alert alert-success py-2 small mb-3">
+                            <div class="alert alert-success td-alert mb-3">
                                 <i class="bi bi-check-circle-fill me-1"></i>
                                 Sudah dikonversi ke
-                                <a href="{{ route('projects.show', $quotation->project) }}" class="fw-bold">
+                                <a href="{{ route('projects.show', $quotation->project) }}" class="fw-bold td-project-code text-decoration-underline">
                                     {{ $quotation->project->kode }}
                                 </a>
                             </div>
                         @else
-                            <button type="button" class="btn btn-success w-100 mb-3" data-bs-toggle="modal" data-bs-target="#convertProjectModal">
-                                <i class="bi bi-arrow-right-circle me-1"></i>
-                                Konversi ke Proyek
+                            <button type="button" class="td-btn td-btn-success w-100 mb-3" data-bs-toggle="modal" data-bs-target="#convertProjectModal">
+                                <i class="bi bi-arrow-right-circle"></i>
+                                <span>Konversi ke Proyek</span>
                             </button>
                         @endif
                         @endcan
@@ -245,16 +240,20 @@
 
                     @if($canEditStatus)
                         @can('closeLost', $quotation)
-                        <form method="POST" action="{{ route('quotations.close-lost', $quotation) }}" class="mt-3 pt-3 border-top">
+                        <form method="POST" action="{{ route('quotations.close-lost', $quotation) }}" class="mt-2 pt-3 border-top">
                             @csrf
+                            <label class="form-label">Pembatalan / Closed Lost</label>
                             <textarea name="reason" rows="2" class="form-control form-control-sm mb-2" placeholder="Alasan pembatalan / Closed Lost..." required></textarea>
-                            <button type="submit" class="btn btn-outline-secondary btn-sm w-100">Tandai Closed Lost</button>
+                            <button type="submit" class="td-btn td-btn-danger-outline td-btn-sm w-100">
+                                <i class="bi bi-x-circle"></i>
+                                <span>Tandai Closed Lost</span>
+                            </button>
                         </form>
                         @endcan
                     @endif
 
                     @if($quotation->status === \App\Enums\QuotationStatus::CLOSED_LOST && $quotation->lost_reason)
-                        <div class="alert alert-danger small mb-0">
+                        <div class="alert alert-danger td-alert mb-0">
                             <strong>Alasan Closed Lost:</strong> {{ $quotation->lost_reason }}
                         </div>
                     @endif
@@ -271,12 +270,12 @@
             <form method="POST" action="{{ route('quotations.convert', $quotation) }}" class="modal-content">
                 @csrf
                 <div class="modal-header">
-                    <h5 class="modal-title fw-bold" id="convertProjectModalLabel">Konversi ke Proyek &mdash; {{ $quotation->no_quotation }}</h5>
+                    <h5 class="modal-title" id="convertProjectModalLabel">Konversi ke Proyek &mdash; {{ $quotation->no_quotation }}</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
                 </div>
                 <div class="modal-body">
                     @if($hasConvertErrors)
-                    <div class="alert alert-danger small mb-3">
+                    <div class="alert alert-danger td-alert mb-3">
                         <ul class="mb-0 ps-3">
                             @foreach($convertFields as $field)
                                 @foreach($errors->get($field) as $msg)
@@ -288,35 +287,35 @@
                     @endif
                     <div class="row g-3">
                         <div class="col-md-6">
-                            <label class="form-label fw-semibold">Tanggal Mulai <span class="text-danger">*</span></label>
+                            <label class="form-label">Tanggal Mulai <span class="text-danger">*</span></label>
                             <div class="input-group">
                                 <span class="input-group-text date-picker-trigger" style="cursor:pointer;" title="Pilih tanggal"><i class="bi bi-calendar3"></i></span>
                                 <input type="date" name="tgl_mulai" id="convert-tgl-mulai" class="form-control" value="{{ old('tgl_mulai') }}" required>
                             </div>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label fw-semibold">Tanggal Selesai <span class="text-danger">*</span></label>
+                            <label class="form-label">Tanggal Selesai <span class="text-danger">*</span></label>
                             <div class="input-group">
                                 <span class="input-group-text date-picker-trigger" style="cursor:pointer;" title="Pilih tanggal"><i class="bi bi-calendar3"></i></span>
                                 <input type="date" name="tgl_selesai" class="form-control" value="{{ old('tgl_selesai') }}" required>
                             </div>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label fw-semibold">Jatuh Tempo Kontrak <span class="text-danger">*</span></label>
+                            <label class="form-label">Jatuh Tempo Kontrak <span class="text-danger">*</span></label>
                             <div class="input-group">
                                 <span class="input-group-text date-picker-trigger" style="cursor:pointer;" title="Pilih tanggal"><i class="bi bi-calendar-check"></i></span>
                                 <input type="date" name="tgl_jatuh_tempo_kontrak" id="convert-tgl-kontrak" class="form-control" value="{{ old('tgl_jatuh_tempo_kontrak') }}" required>
                             </div>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label fw-semibold">Deadline Laporan <span class="text-danger">*</span></label>
+                            <label class="form-label">Deadline Laporan <span class="text-danger">*</span></label>
                             <div class="input-group">
                                 <span class="input-group-text date-picker-trigger" style="cursor:pointer;" title="Pilih tanggal"><i class="bi bi-calendar-x"></i></span>
                                 <input type="date" name="deadline_laporan" class="form-control" value="{{ old('deadline_laporan') }}" required>
                             </div>
                         </div>
                         <div class="col-12">
-                            <label class="form-label fw-semibold">PIC Pelaksana <span class="text-danger">*</span></label>
+                            <label class="form-label">PIC Pelaksana <span class="text-danger">*</span></label>
                             <select name="pic_id" class="form-select" required>
                                 <option value="">-- Pilih PIC --</option>
                                 @foreach($pics as $pic)
@@ -325,10 +324,10 @@
                             </select>
                         </div>
                         <div class="col-12">
-                            <label class="form-label fw-semibold">Staff Ditugaskan <span class="text-danger">*</span></label>
-                            <div class="small text-muted mb-1">Hanya staff yang tidak terikat kontrak proyek aktif pada rentang tanggal di atas yang dapat dipilih.</div>
+                            <label class="form-label">Staff Ditugaskan <span class="text-danger">*</span></label>
+                            <div class="small text-muted mb-2">Hanya staff yang tidak terikat kontrak proyek aktif pada rentang tanggal di atas yang dapat dipilih.</div>
                             @php $oldStaff = array_map('intval', old('staff_ids', [])); @endphp
-                            <div class="border rounded p-2" id="convert-staff-list" style="max-height: 190px; overflow-y: auto;">
+                            <div class="border rounded p-2" id="convert-staff-list" style="max-height: 190px; overflow-y: auto; border-color: var(--td-border) !important;">
                                 @forelse($staffs as $st)
                                     @php
                                         $contracts = $st->projects->map(fn ($p) => [
@@ -337,12 +336,12 @@
                                             'end' => $p->tgl_jatuh_tempo_kontrak ? \Carbon\Carbon::parse($p->tgl_jatuh_tempo_kontrak)->toDateString() : null,
                                         ])->values();
                                     @endphp
-                                    <label class="convert-staff-row d-flex align-items-center gap-2 py-1 px-2 mb-0 rounded"
+                                    <label class="convert-staff-row d-flex align-items-center gap-2 py-2 px-2 mb-1 rounded"
                                            data-contracts='@json($contracts)'
                                            style="cursor: pointer;">
                                         <input type="checkbox" name="staff_ids[]" value="{{ $st->id }}" class="form-check-input mt-0 convert-staff-cb" @checked(in_array($st->id, $oldStaff, true))>
                                         <span>{{ $st->name }}</span>
-                                        <span class="ms-auto badge bg-light text-dark border convert-staff-status">{{ $st->role }}</span>
+                                        <span class="ms-auto td-badge td-badge-neutral convert-staff-status">{{ $st->role }}</span>
                                     </label>
                                 @empty
                                     <div class="text-muted small p-2">Belum ada data staff.</div>
@@ -352,9 +351,10 @@
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
-                    <button type="submit" class="btn btn-success">
-                        <i class="bi bi-check-circle me-1"></i>Konversi ke Proyek
+                    <button type="button" class="td-btn td-btn-secondary" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="td-btn td-btn-success">
+                        <i class="bi bi-check-circle"></i>
+                        <span>Konversi ke Proyek</span>
                     </button>
                 </div>
             </form>
@@ -391,14 +391,14 @@
                         cb.disabled = true;
                         row.classList.add('text-muted', 'bg-light');
                         row.style.cursor = 'not-allowed';
-                        badge.className = 'ms-auto badge bg-danger-subtle text-danger border border-danger-subtle convert-staff-status';
+                        badge.className = 'ms-auto td-badge td-badge-danger convert-staff-status';
                         badge.textContent = 'Kontrak s/d ' + conflict.end;
                         row.title = 'Sedang terikat proyek: ' + conflict.name;
                     } else {
                         cb.disabled = false;
                         row.classList.remove('text-muted', 'bg-light');
                         row.style.cursor = 'pointer';
-                        badge.className = 'ms-auto badge bg-light text-dark border convert-staff-status';
+                        badge.className = 'ms-auto td-badge td-badge-success convert-staff-status';
                         badge.textContent = 'Tersedia';
                         row.title = '';
                     }

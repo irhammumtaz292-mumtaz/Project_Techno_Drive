@@ -15,12 +15,16 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('projects', function (Blueprint $table) {
-            // PIC dari sisi Techno Drive (bisa berbeda dari user yang menginput)
-            $table->unsignedBigInteger('pic_id')->nullable()->after('end_user_id');
-            $table->foreign('pic_id')->references('id')->on('users')->onDelete('set null');
+            if (! Schema::hasColumn('projects', 'pic_id')) {
+                // PIC dari sisi Techno Drive (bisa berbeda dari user yang menginput)
+                $table->unsignedBigInteger('pic_id')->nullable()->after('end_user_id');
+                $table->foreign('pic_id')->references('id')->on('users')->onDelete('set null');
+            }
 
-            // Catatan progress pekerjaan (bukan deskripsi awal, tapi update progres)
-            $table->text('progress_notes')->nullable()->after('description');
+            if (! Schema::hasColumn('projects', 'progress_notes')) {
+                // Catatan progress pekerjaan (bukan deskripsi awal, tapi update progres)
+                $table->text('progress_notes')->nullable()->after('description');
+            }
         });
     }
 

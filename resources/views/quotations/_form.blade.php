@@ -21,10 +21,11 @@
     }
     $defaultSalesId = (int) old('sales_id', $quotation->sales_id ?? (auth()->user()?->hasRole('Supervisor') ? auth()->id() : 0));
     $isLockedRevision = isset($quotation) && ($quotation->latestVersion?->isLocked() || $quotation->status === \App\Enums\QuotationStatus::DEAL);
+    $projectTitleList = $projectTitles ?? \App\Models\ProjectTitle::orderBy('name')->get();
 @endphp
 
 @if($errors->any())
-<div class="alert alert-danger mb-3">
+<div class="alert alert-danger td-alert mb-3" role="alert">
     <strong>Periksa kembali input Anda:</strong>
     <ul class="mb-0 mt-1">
         @foreach($errors->all() as $err)
@@ -34,16 +35,16 @@
 </div>
 @endif
 
-<div class="p-3 mb-3 rounded border bg-light d-flex flex-wrap justify-content-between align-items-center gap-2">
+<div class="td-dossier-bar d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
     <div>
         <div class="small text-muted fw-semibold">NOMOR SURAT (FORMAT: QTD/[COMPANY]/[INITIAL]/[YYMM]-[NO])</div>
-        <div id="nomor-surat-preview" class="font-mono-tech fw-bold" style="color: var(--accent-orange); font-size: 16px;"
+        <div id="nomor-surat-preview" class="td-mono td-code-text" style="font-size: 16px;"
              data-existing-no="{{ $quotation->no_quotation ?? '' }}"
              data-locked-revision="{{ $isLockedRevision ? '1' : '0' }}">
             {{ $quotation->no_quotation ?? 'QTD/[COMPANY]/[INITIAL]/' . now()->format('ym') . '-[NO]' }}
         </div>
     </div>
-    <span class="badge bg-dark text-white font-mono-tech">
+    <span class="td-badge td-badge-neutral td-mono">
         {{ $isLockedRevision ? 'Revisi: Nomor Surat Tetap' : 'Nomor Urut [NO] Otomatis' }}
     </span>
 </div>
@@ -103,19 +104,13 @@
             @endforeach
         </select>
     </div>
-    <div class="col-md-4">
+    <div class="col-md-6">
         <label class="form-label fw-semibold">End User <span class="text-danger">*</span></label>
         <input type="text" name="end_user_name" class="form-control"
                value="{{ old('end_user_name', $quotation->end_user_name ?? '') }}"
                placeholder="Contoh: Terminal BBM Plumpang" required>
     </div>
-    <div class="col-md-5">
-        <label class="form-label fw-semibold">Project Title <small class="text-muted fw-normal">(Judul di PDF)</small></label>
-        <input type="text" name="judul" class="form-control"
-               value="{{ old('judul', $quotation->judul ?? '') }}"
-               placeholder="Otomatis [Perihal - Customer] jika dikosongkan">
-    </div>
-    <div class="col-md-3">
+    <div class="col-md-6">
         <label class="form-label fw-semibold">Price Validity <small class="text-muted fw-normal">(Berlaku Sampai)</small></label>
         <input type="date" name="valid_until" class="form-control"
                value="{{ old('valid_until', isset($quotation) && $quotation->valid_until ? $quotation->valid_until->format('Y-m-d') : now()->addDays(30)->format('Y-m-d')) }}">
@@ -148,43 +143,113 @@
 </div>
 
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
-    <h5 class="fw-bold mb-0">2. Rincian Item &amp; Biaya <span class="text-danger">*</span></h5>
-    <div class="d-flex align-items-center gap-2">
+    <div>
+        <h5 class="fw-bold mb-0">2. Rincian Item &amp; Biaya <span class="text-danger">*</span></h5>
+        <small class="text-muted">Pilih Services dari master data untuk mengisi nama services dan harga secara otomatis.</small>
+    </div>
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        <a href="{{ route('project-titles.index') }}" class="td-btn td-btn-sm">
+            <i class="bi bi-tags"></i>
+            <span>Master Services</span>
+        </a>
         <select name="ppn_mode" class="form-select form-select-sm" style="width: auto;" required title="Mode Pajak (PPN)">
             <option value="exclude" @selected(old('ppn_mode', $snapshot['ppn_mode'] ?? 'exclude') === 'exclude')>Exclude PPN</option>
             <option value="include_11" @selected(old('ppn_mode', $snapshot['ppn_mode'] ?? '') === 'include_11')>Include PPN 11%</option>
         </select>
-        <button type="button" class="btn btn-sm btn-outline-dark" id="add-item-btn">
-            <i class="bi bi-plus-lg"></i> Tambah Baris
+        <button type="button" class="td-btn td-btn-sm" id="add-item-btn">
+            <i class="bi bi-plus-lg"></i>
+            <span>Tambah Baris</span>
         </button>
     </div>
 </div>
-<div class="table-responsive mb-4">
-    <table class="table table-bordered align-middle" id="items-table">
-        <thead class="table-light">
+<div class="td-table-wrap mb-4">
+    <table class="td-table" id="items-table">
+        <thead>
             <tr>
-                <th>Deskripsi</th>
-                <th style="width:90px;">Qty</th>
-                <th style="width:100px;">Satuan</th>
-                <th style="width:160px;">Harga Jual/Unit</th>
-                <th style="width:160px;">Biaya/Unit</th>
-                <th style="width:60px;"></th>
+                <th style="min-width: 210px;">Services</th>
+                <th style="min-width: 210px;">Deskripsi / Nama Services</th>
+                <th style="min-width: 120px; width: 125px;">Qty</th>
+                <th style="min-width: 105px; width: 110px;">Satuan</th>
+                <th style="min-width: 165px;">Harga Jual/Unit (Rp)</th>
+                <th style="min-width: 165px;">Biaya/Unit (Rp)</th>
+                <th style="width: 60px;" class="text-center">Hapus</th>
             </tr>
         </thead>
         <tbody>
             @foreach($oldItems as $idx => $item)
+            @php
+                $selectedPtId = (int) ($item['project_title_id'] ?? 0);
+                $rawHarga = is_numeric($item['harga_satuan'] ?? null) ? (int) round((float) $item['harga_satuan']) : ($item['harga_satuan'] ?? 0);
+                $rawBiaya = is_numeric($item['biaya_satuan'] ?? null) ? (int) round((float) $item['biaya_satuan']) : ($item['biaya_satuan'] ?? 0);
+            @endphp
             <tr>
-                <td><input type="text" name="items[{{ $idx }}][deskripsi]" class="form-control form-control-sm" value="{{ $item['deskripsi'] ?? '' }}" required></td>
-                <td><input type="number" step="0.01" min="0.01" name="items[{{ $idx }}][qty]" class="form-control form-control-sm" value="{{ $item['qty'] ?? 1 }}" required></td>
+                <td>
+                    <select name="items[{{ $idx }}][project_title_id]" class="form-select form-select-sm td-project-title-select">
+                        <option value="">-- Pilih Services --</option>
+                        @foreach($projectTitleList as $pt)
+                            <option value="{{ $pt->id }}"
+                                    data-name="{{ $pt->name }}"
+                                    data-price="{{ (int) round((float) $pt->price) }}"
+                                    @selected($selectedPtId === $pt->id)>
+                                {{ $pt->name }} (Rp {{ number_format((float) $pt->price, 0, ',', '.') }})
+                            </option>
+                        @endforeach
+                    </select>
+                </td>
+                <td><input type="text" name="items[{{ $idx }}][deskripsi]" class="form-control form-control-sm td-item-desc" value="{{ $item['deskripsi'] ?? '' }}" required></td>
+                <td><input type="text" inputmode="numeric" name="items[{{ $idx }}][qty]" class="form-control form-control-sm text-end td-mono td-qty-input" style="min-width: 92px;" value="{{ max(1, (int) ($item['qty'] ?? 1)) }}" required></td>
                 <td><input type="text" name="items[{{ $idx }}][satuan]" class="form-control form-control-sm" value="{{ $item['satuan'] ?? 'lot' }}" required></td>
-                <td><input type="number" step="0.01" min="0" name="items[{{ $idx }}][harga_satuan]" class="form-control form-control-sm" value="{{ $item['harga_satuan'] ?? 0 }}" required></td>
-                <td><input type="number" step="0.01" min="0" name="items[{{ $idx }}][biaya_satuan]" class="form-control form-control-sm" value="{{ $item['biaya_satuan'] ?? 0 }}" required></td>
-                <td class="text-center"><button type="button" class="btn btn-sm btn-outline-danger remove-item-btn">&times;</button></td>
+                <td>
+                    <div class="td-money-field">
+                        <input type="text" inputmode="numeric" class="form-control form-control-sm text-end td-mono td-money-display td-item-price-display" data-default-zero="1" value="{{ $rawHarga }}" required>
+                        <input type="hidden" name="items[{{ $idx }}][harga_satuan]" class="td-money-value td-item-price-value" value="{{ $rawHarga }}">
+                    </div>
+                </td>
+                <td>
+                    <div class="td-money-field">
+                        <input type="text" inputmode="numeric" class="form-control form-control-sm text-end td-mono td-money-display" data-default-zero="1" value="{{ $rawBiaya }}" required>
+                        <input type="hidden" name="items[{{ $idx }}][biaya_satuan]" class="td-money-value" value="{{ $rawBiaya }}">
+                    </div>
+                </td>
+                <td class="text-center"><button type="button" class="td-btn td-btn-xs remove-item-btn" aria-label="Hapus baris">&times;</button></td>
             </tr>
             @endforeach
         </tbody>
     </table>
 </div>
+
+<template id="quotation-item-row-template">
+    <tr>
+        <td>
+            <select name="items[__IDX__][project_title_id]" class="form-select form-select-sm td-project-title-select">
+                <option value="">-- Pilih Services --</option>
+                @foreach($projectTitleList as $pt)
+                    <option value="{{ $pt->id }}"
+                            data-name="{{ $pt->name }}"
+                            data-price="{{ (int) round((float) $pt->price) }}">
+                        {{ $pt->name }} (Rp {{ number_format((float) $pt->price, 0, ',', '.') }})
+                    </option>
+                @endforeach
+            </select>
+        </td>
+        <td><input type="text" name="items[__IDX__][deskripsi]" class="form-control form-control-sm td-item-desc" required></td>
+        <td><input type="text" inputmode="numeric" name="items[__IDX__][qty]" class="form-control form-control-sm text-end td-mono td-qty-input" style="min-width: 92px;" value="1" required></td>
+        <td><input type="text" name="items[__IDX__][satuan]" class="form-control form-control-sm" value="lot" required></td>
+        <td>
+            <div class="td-money-field">
+                <input type="text" inputmode="numeric" class="form-control form-control-sm text-end td-mono td-money-display td-item-price-display" data-default-zero="1" value="0" required>
+                <input type="hidden" name="items[__IDX__][harga_satuan]" class="td-money-value td-item-price-value" value="0">
+            </div>
+        </td>
+        <td>
+            <div class="td-money-field">
+                <input type="text" inputmode="numeric" class="form-control form-control-sm text-end td-mono td-money-display" data-default-zero="1" value="0" required>
+                <input type="hidden" name="items[__IDX__][biaya_satuan]" class="td-money-value" value="0">
+            </div>
+        </td>
+        <td class="text-center"><button type="button" class="td-btn td-btn-xs remove-item-btn" aria-label="Hapus baris">&times;</button></td>
+    </tr>
+</template>
 
 @push('scripts')
 <script>
@@ -307,25 +372,45 @@ document.addEventListener('DOMContentLoaded', function () {
     updateNomorSuratPreview();
 
     const tbody = document.querySelector('#items-table tbody');
+    const rowTemplate = document.getElementById('quotation-item-row-template');
     let idx = tbody.querySelectorAll('tr').length;
 
     document.getElementById('add-item-btn').addEventListener('click', function () {
-        const tr = document.createElement('tr');
-        tr.innerHTML = `
-            <td><input type="text" name="items[${idx}][deskripsi]" class="form-control form-control-sm" required></td>
-            <td><input type="number" step="0.01" min="0.01" name="items[${idx}][qty]" class="form-control form-control-sm" value="1" required></td>
-            <td><input type="text" name="items[${idx}][satuan]" class="form-control form-control-sm" value="lot" required></td>
-            <td><input type="number" step="0.01" min="0" name="items[${idx}][harga_satuan]" class="form-control form-control-sm" value="0" required></td>
-            <td><input type="number" step="0.01" min="0" name="items[${idx}][biaya_satuan]" class="form-control form-control-sm" value="0" required></td>
-            <td class="text-center"><button type="button" class="btn btn-sm btn-outline-danger remove-item-btn">&times;</button></td>
-        `;
-        tbody.appendChild(tr);
-        idx++;
+        if (!rowTemplate) return;
+        const html = rowTemplate.innerHTML.replace(/__IDX__/g, String(idx));
+        const wrapper = document.createElement('tbody');
+        wrapper.innerHTML = html.trim();
+        const tr = wrapper.firstElementChild;
+        if (tr) {
+            tbody.appendChild(tr);
+            if (window.TDInputs) {
+                window.TDInputs.bindAll(tr);
+            }
+            idx++;
+        }
+    });
+
+    tbody.addEventListener('change', function (e) {
+        if (!e.target.classList.contains('td-project-title-select')) return;
+        const select = e.target;
+        const tr = select.closest('tr');
+        const opt = select.options[select.selectedIndex];
+        if (!tr || !opt || !opt.value) return;
+
+        const descInput = tr.querySelector('.td-item-desc');
+        const priceDisplay = tr.querySelector('.td-item-price-display');
+        if (descInput && opt.dataset.name) {
+            descInput.value = opt.dataset.name;
+        }
+        if (priceDisplay && window.TDInputs) {
+            window.TDInputs.setMoney(priceDisplay, opt.dataset.price || '0');
+        }
     });
 
     tbody.addEventListener('click', function (e) {
-        if (e.target.classList.contains('remove-item-btn') && tbody.querySelectorAll('tr').length > 1) {
-            e.target.closest('tr').remove();
+        const removeBtn = e.target.closest('.remove-item-btn');
+        if (removeBtn && tbody.querySelectorAll('tr').length > 1) {
+            removeBtn.closest('tr').remove();
         }
     });
 
@@ -371,7 +456,7 @@ document.addEventListener('DOMContentLoaded', function () {
         toggle.setAttribute('aria-expanded', 'false');
         toggle.className = 'form-select text-start text-truncate';
         toggle.style.cursor = 'pointer';
-        toggle.style.backgroundColor = '#fff';
+        toggle.style.backgroundColor = 'var(--td-bg-surface)';
 
         const menu = document.createElement('div');
         menu.className = 'position-absolute start-0 end-0 mt-1 bg-white border rounded shadow-sm d-none';
@@ -428,10 +513,10 @@ document.addEventListener('DOMContentLoaded', function () {
             itemBtn.appendChild(checkIcon);
 
             itemBtn.addEventListener('mouseover', function () {
-                itemBtn.style.background = '#F3F4F6';
+                itemBtn.style.background = 'var(--td-bg-muted)';
             });
             itemBtn.addEventListener('mouseout', function () {
-                itemBtn.style.background = opt.value === select.value ? '#FFF7ED' : '#FFFFFF';
+                itemBtn.style.background = opt.value === select.value ? 'var(--td-brand-soft)' : 'var(--td-bg-surface)';
             });
             itemBtn.addEventListener('click', function () {
                 select.value = opt.value;
@@ -476,7 +561,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
             optionButtons.forEach(function (entry) {
                 const isSelected = entry.value === select.value;
-                entry.btn.style.background = isSelected ? '#FFF7ED' : '#FFFFFF';
+                entry.btn.style.background = isSelected ? 'var(--td-brand-soft)' : 'var(--td-bg-surface)';
                 entry.btn.classList.toggle('fw-semibold', isSelected);
                 entry.check.classList.toggle('d-none', !isSelected);
             });

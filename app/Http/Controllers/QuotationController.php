@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\QuotationStatus;
 use App\Http\Requests\SaveQuotationRequest;
+use App\Models\ProjectTitle;
 use App\Models\Quotation;
 use App\Models\QuotationVersion;
 use App\Models\User;
@@ -222,6 +223,7 @@ class QuotationController extends Controller
         return [
             'perihalOptions' => Quotation::PERIHAL_OPTIONS,
             'supervisors' => User::whereIn('role', ['Supervisor', 'supervisor'])->orderBy('name')->get(),
+            'projectTitles' => ProjectTitle::orderBy('name')->get(),
         ];
     }
 }

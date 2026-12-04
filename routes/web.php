@@ -5,6 +5,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\StaffController;
 use App\Http\Controllers\ProjectController;
+use App\Http\Controllers\ProjectTitleController;
 use App\Http\Controllers\QuotationController;
 use App\Http\Controllers\ArchiveController;
 use App\Http\Controllers\Auth\GoogleAuthController;
@@ -39,9 +40,11 @@ Route::middleware(['auth'])->group(function () {
         return back();
     })->name('notifications.read-all');
 
-    // --- KELOLA AKUN & STAFF (Hanya Supervisor) ---
+    // --- KELOLA AKUN & STAFF + MASTER PROJECT TITLE (Hanya Supervisor) ---
     Route::middleware(['role:Supervisor,supervisor'])->group(function () {
         Route::resource('staffs', StaffController::class);
+        Route::resource('project-titles', ProjectTitleController::class)
+            ->only(['index', 'store', 'update', 'destroy']);
     });
 
     // --- AKSES BERSAMA: Lihat daftar & detail proyek (Semua role yang sudah login) ---

@@ -32,8 +32,9 @@
     <link rel="stylesheet" href="{{ asset('nalika/style.css') }}">
     <link rel="stylesheet" href="{{ asset('nalika/css/responsive.css') }}">
 
-    <!-- PT Techno Drive Brand Theme Overrides (Dominan Putih, Sidebar Hitam, Aksen Oren) -->
-    <link rel="stylesheet" href="{{ asset('nalika/css/techno-drive-theme.css') }}?v={{ time() }}">
+    <!-- PT Techno Drive Brand Theme & Centralized Design System -->
+    <link rel="stylesheet" href="{{ asset('css/design-system.css') }}?v={{ filemtime(public_path('css/design-system.css')) }}">
+    <link rel="stylesheet" href="{{ asset('nalika/css/techno-drive-theme.css') }}?v={{ filemtime(public_path('nalika/css/techno-drive-theme.css')) }}">
 
     @stack('styles')
 </head>
@@ -51,7 +52,7 @@
                 <a href="{{ route('dashboard') }}" class="d-flex align-items-center text-decoration-none">
                     <img src="{{ asset('img/logo_technodrives.png') }}" alt="Technodrives" class="main-logo" style="height: 28px; width: auto; display: block;">
                 </a>
-                <strong style="font-size: 13px; color: var(--accent-orange); font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800;">TD</strong>
+                <strong class="td-sidebar-monogram">TD</strong>
             </div>
 
             <!-- Profile Info Widget -->
@@ -119,7 +120,15 @@
                         @endif
 
                         @if(in_array($userRoleNorm, ['supervisor']))
-                        <!-- 03: Data User -->
+                        <!-- 03: Master Services -->
+                        <li class="{{ request()->routeIs('project-titles.*') ? 'active mm-active' : '' }}">
+                            <a href="{{ route('project-titles.index') }}">
+                                <i class="bi bi-tags"></i>
+                                <span class="mini-click-non">Services</span>
+                            </a>
+                        </li>
+
+                        <!-- 04: Data User -->
                         <li class="{{ request()->routeIs('staffs.*') ? 'active mm-active' : '' }}">
                             <a href="{{ route('staffs.index') }}">
                                 <i class="bi bi-people"></i>
@@ -130,9 +139,9 @@
 
                         <!-- Logout Button -->
                         <li>
-                            <a href="javascript:void(0);" onclick="document.getElementById('logout-form').submit();">
-                                <i class="bi bi-box-arrow-left" style="color: var(--nk-danger) !important;"></i>
-                                <span class="mini-click-non" style="color: var(--nk-danger);">Keluar</span>
+                            <a href="javascript:void(0);" class="td-logout-link" onclick="document.getElementById('logout-form').submit();">
+                                <i class="bi bi-box-arrow-left"></i>
+                                <span class="mini-click-non">Keluar</span>
                             </a>
                         </li>
 
@@ -159,17 +168,12 @@
 
                         <!-- Right Control Icons -->
                         <div class="nk-header-right ms-auto d-flex align-items-center gap-3">
-                            <!-- System Status Indicator -->
-                            <div class="d-none d-md-flex align-items-center me-3 font-mono-tech" style="font-size: 11px; color: var(--nk-text-muted);">
-                                <span class="badge bg-success rounded-circle p-1 me-1" style="width:7px; height:7px;"></span>
-     </div>
-
                             <!-- Notifications Dropdown -->
                             @php
                                 $unreadNotifications = Auth::user()->unreadNotifications()->latest()->take(10)->get();
                             @endphp
-                            <div class="dropdown me-1">
-                                <a href="#" class="nk-header-icon" data-bs-toggle="dropdown" aria-expanded="false" title="Notifikasi">
+                            <div class="dropdown">
+                                <a href="#" class="nk-header-icon" data-bs-toggle="dropdown" aria-expanded="false" title="Notifikasi" aria-label="Notifikasi">
                                     <i class="bi bi-bell"></i>
                                     @if($unreadNotifications->isNotEmpty())
                                         <span class="nk-badge"></span>
@@ -180,7 +184,7 @@
                                     <div class="nk-dd-body">
                                         @forelse($unreadNotifications as $notif)
                                             <a href="{{ route('notifications.read', $notif->id) }}" class="nk-dd-item">
-                                                <div class="me-2 text-primary"><i class="bi {{ $notif->data['icon'] ?? 'bi-bell' }} fs-5"></i></div>
+                                                <div class="text-primary"><i class="bi {{ $notif->data['icon'] ?? 'bi-bell' }} fs-5"></i></div>
                                                 <div>
                                                     <h6>{{ $notif->data['title'] ?? 'Pembaruan' }}</h6>
                                                     <p>{{ $notif->data['message'] ?? '' }}</p>
@@ -196,7 +200,7 @@
                                     <div class="nk-dd-footer">
                                         <form method="POST" action="{{ route('notifications.read-all') }}">
                                             @csrf
-                                            <button type="submit" class="btn btn-link btn-sm p-0 text-decoration-none">Tandai semua dibaca</button>
+                                            <button type="submit" class="td-btn td-btn-ghost td-btn-xs w-100">Tandai semua dibaca</button>
                                         </form>
                                     </div>
                                     @endif
@@ -205,29 +209,29 @@
 
                             <!-- User Profile Menu -->
                             <div class="dropdown">
-                                <a href="#" class="nk-header-user-btn d-flex align-items-center text-decoration-none" data-bs-toggle="dropdown" aria-expanded="false">
-                                    <img src="{{ asset('nalika/img/notification/5.svg') }}" class="rounded-circle" style="width:28px; height:28px; border:1px solid var(--border-hairline);" alt="avatar">
-                                    <span class="nk-user-name d-none d-md-inline ms-1 me-1">{{ Auth::user()->name }}</span>
-                                    <i class="bi bi-chevron-down" style="font-size: 10px; color: var(--nk-text-muted);"></i>
+                                <a href="#" class="nk-header-user-btn" data-bs-toggle="dropdown" aria-expanded="false">
+                                    <img src="{{ asset('nalika/img/notification/5.svg') }}" alt="avatar">
+                                    <span class="nk-user-name d-none d-md-inline">{{ Auth::user()->name }}</span>
+                                    <i class="bi bi-chevron-down" style="font-size: 10px; color: var(--td-text-muted);"></i>
                                 </a>
-                                <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                                <ul class="dropdown-menu dropdown-menu-end">
                                     <li class="px-3 py-2 border-bottom">
-                                        <span class="d-block fw-bold" style="font-size: 13px; color: var(--carbon);">{{ Auth::user()->name }}</span>
-                                        <span class="font-mono-tech" style="font-size: 11px; color: var(--accent-orange);">{{ strtoupper(Auth::user()->role) }}</span>
+                                        <div class="fw-bold mb-1" style="font-size: 13px; color: var(--td-text-primary);">{{ Auth::user()->name }}</div>
+                                        @include('partials.role-badge', ['role' => Auth::user()->role])
                                     </li>
                                     <li>
-                                        <a class="dropdown-item py-2" href="{{ route('dashboard') }}">
+                                        <a class="dropdown-item" href="{{ route('dashboard') }}">
                                             <i class="bi bi-speedometer2 me-2"></i>Beranda
                                         </a>
                                     </li>
                                     <li>
-                                        <a class="dropdown-item py-2" href="{{ route('projects.index') }}">
+                                        <a class="dropdown-item" href="{{ route('projects.index') }}">
                                             <i class="bi bi-folder2 me-2"></i>Daftar Proyek
                                         </a>
                                     </li>
                                     <li><hr class="dropdown-divider my-1"></li>
                                     <li>
-                                        <a class="dropdown-item py-2 text-danger fw-semibold" href="javascript:void(0);" onclick="document.getElementById('logout-form').submit();">
+                                        <a class="dropdown-item text-danger fw-semibold" href="javascript:void(0);" onclick="document.getElementById('logout-form').submit();">
                                             <i class="bi bi-box-arrow-right me-2"></i>Keluar dari Sistem
                                         </a>
                                     </li>
@@ -294,6 +298,7 @@
     <script src="https://cdn.jsdelivr.net/npm/aos@2.3.4/dist/aos.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/simplebar@6.2.7/dist/simplebar.min.js"></script>
     <script src="{{ asset('nalika/js/main.js') }}"></script>
+    <script src="{{ asset('js/td-inputs.js') }}?v={{ filemtime(public_path('js/td-inputs.js')) }}"></script>
 
     @stack('scripts')
 

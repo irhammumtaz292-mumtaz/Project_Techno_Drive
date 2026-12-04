@@ -1,46 +1,57 @@
 @extends('layouts.app')
 
-@section('content')
-<div class="container-fluid">
-    <div class="row mb-4">
-        <div class="col-md-6">
-            <h3 class="fw-bold">Tambah Akun Pengguna</h3>
-            <p class="text-muted">Buat akun untuk staf, direktur, atau bagian lainnya.</p>
-        </div>
-        <div class="col-md-6 text-md-end">
-            <a href="{{ route('staffs.index') }}" class="btn btn-secondary">Kembali</a>
-        </div>
-    </div>
+@section('title', 'Tambah Akun Pengguna')
+@section('page-title', 'Tambah Akun Pengguna')
 
-    <div class="card border-0 shadow-sm col-md-8">
-        <div class="card-body p-4">
-            <form action="{{ route('staffs.store') }}" method="POST">
-                @csrf
-                <div class="mb-3">
-                    <label class="form-label fw-bold">Nama Lengkap</label>
-                    <input type="text" name="name" class="form-control @error('name') is-invalid @enderror" value="{{ old('name') }}" required>
-                    @error('name') <div class="invalid-feedback">{{ $message }}</div> @enderror
+@section('breadcrumb-actions')
+    <a href="{{ route('staffs.index') }}" class="td-btn td-btn-secondary td-btn-sm">
+        <i class="bi bi-arrow-left"></i>
+        <span>Kembali</span>
+    </a>
+@endsection
+
+@section('content')
+<div class="product-status mg-b-30">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-lg-8">
+                <div class="td-card">
+                    <div class="td-section-label">DATA USER &middot; BUAT AKUN</div>
+                    <h4 class="td-card-title mb-1">Buat Akun Pengguna Baru</h4>
+                    <p class="text-muted small mb-4">Buat akun untuk staf, supervisor, atau direktur.</p>
+
+                    <form action="{{ route('staffs.store') }}" method="POST">
+                        @csrf
+                        <div class="mb-3">
+                            <label class="form-label">Nama Lengkap <span class="text-danger">*</span></label>
+                            <input type="text" name="name" class="form-control @error('name') is-invalid @enderror" value="{{ old('name') }}" required>
+                            @error('name') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Alamat Email (Untuk Login) <span class="text-danger">*</span></label>
+                            <input type="email" name="email" class="form-control @error('email') is-invalid @enderror" value="{{ old('email') }}" required>
+                            @error('email') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                            <small class="text-muted">Pengguna akan masuk menggunakan akun Google dengan alamat email ini.</small>
+                        </div>
+                        <div class="mb-4">
+                            <label class="form-label">Hak Akses (Role) <span class="text-danger">*</span></label>
+                            <select name="role" class="form-select @error('role') is-invalid @enderror" required>
+                                <option value="Staff" @selected(old('role') === 'Staff')>Staff (Teknisi)</option>
+                                <option value="Supervisor" @selected(old('role') === 'Supervisor')>Supervisor</option>
+                                <option value="Director" @selected(old('role') === 'Director')>Director</option>
+                            </select>
+                            @error('role') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                        </div>
+                        <div class="d-flex flex-wrap justify-content-end gap-2 pt-3 border-top">
+                            <a href="{{ route('staffs.index') }}" class="td-btn td-btn-secondary">Batal</a>
+                            <button type="submit" class="td-btn td-btn-primary">
+                                <i class="bi bi-check2"></i>
+                                <span>Simpan Akun</span>
+                            </button>
+                        </div>
+                    </form>
                 </div>
-                <div class="mb-3">
-                    <label class="form-label fw-bold">Alamat Email (Untuk Login)</label>
-                    <input type="email" name="email" class="form-control @error('email') is-invalid @enderror" value="{{ old('email') }}" required>
-                    @error('email') <div class="invalid-feedback">{{ $message }}</div> @enderror
-                </div>
-                <div class="mb-3">
-                    <label class="form-label fw-bold">Password</label>
-                    <input type="password" name="password" class="form-control @error('password') is-invalid @enderror" required>
-                    @error('password') <div class="invalid-feedback">{{ $message }}</div> @enderror
-                </div>
-                <div class="mb-3">
-                    <label class="form-label fw-bold">Hak Akses (Role)</label>
-                    <select name="role" class="form-select" required>
-                        <option value="Staff">Staff (Teknisi)</option>
-                        <option value="Supervisor">Supervisor</option>
-                        <option value="Director">Director</option>
-                    </select>
-                </div>
-                <button type="submit" class="btn btn-primary">Simpan Akun</button>
-            </form>
+            </div>
         </div>
     </div>
 </div>

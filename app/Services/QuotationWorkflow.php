@@ -170,8 +170,9 @@ class QuotationWorkflow
     {
         $items = array_values(array_map(function (array $item) {
             return [
+                'project_title_id' => ! empty($item['project_title_id']) ? (int) $item['project_title_id'] : null,
                 'deskripsi' => (string) $item['deskripsi'],
-                'qty' => (float) $item['qty'],
+                'qty' => (int) $item['qty'],
                 'satuan' => (string) ($item['satuan'] ?? 'unit'),
                 'harga_satuan' => (float) $item['harga_satuan'],
                 'biaya_satuan' => (float) ($item['biaya_satuan'] ?? 0),
@@ -239,7 +240,15 @@ class QuotationWorkflow
         $perihalLabel = Quotation::PERIHAL_OPTIONS[$perihal] ?? $perihal;
         $judul = trim((string) ($data['judul'] ?? ''));
         if ($judul === '') {
-            $judul = "{$perihalLabel} - {$data['customer_name']}";
+            $itemTitles = collect($data['items'] ?? [])
+                ->pluck('deskripsi')
+                ->map(fn ($d) => trim((string) $d))
+                ->filter()
+                ->unique()
+                ->values();
+            $judul = $itemTitles->isNotEmpty()
+                ? $itemTitles->implode(', ')
+                : "{$perihalLabel} - {$data['customer_name']}";
         }
 
         return [

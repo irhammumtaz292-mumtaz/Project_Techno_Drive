@@ -26,12 +26,12 @@ enum QuotationStatus: string
     public function badgeClass(): string
     {
         return match ($this) {
-            self::DRAFT => 'bg-info text-dark',
-            self::MENUNGGU_APPROVAL => 'bg-primary text-white',
-            self::DEAL => 'bg-success text-white',
-            self::CLOSED_LOST => 'bg-danger text-white',
-            self::CONVERTED => 'bg-dark text-white',
-            self::EXPIRED => 'bg-secondary text-white',
+            self::DRAFT => 'td-badge td-badge-draft',
+            self::MENUNGGU_APPROVAL => 'td-badge td-badge-approval',
+            self::DEAL => 'td-badge td-badge-deal',
+            self::CLOSED_LOST => 'td-badge td-badge-closed-lost',
+            self::CONVERTED => 'td-badge td-badge-converted',
+            self::EXPIRED => 'td-badge td-badge-expired',
         };
     }
 

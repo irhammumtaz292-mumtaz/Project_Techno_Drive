@@ -56,8 +56,8 @@ class ProjectController extends Controller
             return back()->with('error', 'Proyek ini sudah berstatus Completed.');
         }
 
-        if (! $project->finalReports()->where('status', '!=', 'Rejected')->exists()) {
-            return back()->with('error', 'Proyek belum dapat divalidasi selesai sebelum Staff mengirim Final Report.');
+        if (! $project->finalReports()->where('status', 'Approved')->exists()) {
+            return back()->with('error', 'Proyek hanya dapat ditandai selesai setelah Final Report disetujui (Approved).');
         }
 
         DB::transaction(function () use ($project) {
@@ -88,6 +88,10 @@ class ProjectController extends Controller
     public function uploadFinalReport(Request $request, Project $project)
     {
         $this->authorizeProjectView($project);
+
+        if ($project->status_pekerjaan === 'Completed') {
+            return back()->with('error', 'Proyek sudah selesai, tidak dapat mengunggah Final Report baru.');
+        }
 
         $request->validate([
             'file' => ['nullable', 'file', 'mimes:pdf,doc,docx,zip', 'max:10240'],
@@ -146,6 +150,10 @@ class ProjectController extends Controller
     {
         abort_unless((int) $finalReport->project_id === (int) $project->id, 404);
 
+        if ($finalReport->status !== 'Pending') {
+            return back()->with('error', 'Final Report ini sudah direview sebelumnya.');
+        }
+
         $validated = $request->validate([
             'decision' => ['required', 'in:Approved,Rejected'],
             'reject_reason' => ['required_if:decision,Rejected', 'nullable', 'string', 'max:1000'],
@@ -153,12 +161,20 @@ class ProjectController extends Controller
             'reject_reason.required_if' => 'Alasan penolakan wajib diisi jika memilih Reject.',
         ]);
 
-        $finalReport->update([
-            'status' => $validated['decision'],
-            'reviewed_by' => Auth::id(),
-            'reviewed_at' => now(),
-            'reject_reason' => $validated['decision'] === 'Rejected' ? $validated['reject_reason'] : null,
-        ]);
+        $completedNow = false;
+        DB::transaction(function () use ($project, $finalReport, $validated, &$completedNow) {
+            $finalReport->update([
+                'status' => $validated['decision'],
+                'reviewed_by' => Auth::id(),
+                'reviewed_at' => now(),
+                'reject_reason' => $validated['decision'] === 'Rejected' ? $validated['reject_reason'] : null,
+            ]);
+
+            if ($validated['decision'] === 'Approved' && $project->status_pekerjaan !== 'Completed') {
+                $project->update(['status_pekerjaan' => 'Completed']);
+                $completedNow = true;
+            }
+        });
 
         $label = $validated['decision'] === 'Approved' ? 'disetujui (Approved)' : 'ditolak (Rejected)';
 
@@ -170,6 +186,26 @@ class ProjectController extends Controller
             Auth::id(),
             $validated['decision'] === 'Approved' ? 'bi-file-earmark-check' : 'bi-file-earmark-x'
         );
+
+        if ($completedNow) {
+            $actorId = Auth::id();
+            ActivityNotification::notifyUsers(
+                $project->staff()->get(),
+                'Proyek Selesai',
+                "Proyek \"{$project->name}\" otomatis ditandai selesai karena Final Report telah disetujui.",
+                route('projects.show', $project),
+                $actorId,
+                'bi-check2-all'
+            );
+            ActivityNotification::notifyRoles(
+                ['Supervisor', 'Director'],
+                'Proyek Selesai',
+                "Proyek \"{$project->name}\" telah selesai.",
+                route('projects.show', $project),
+                $actorId,
+                'bi-check2-all'
+            );
+        }
 
         return back()->with('success', "Final Report berhasil {$label}.");
     }

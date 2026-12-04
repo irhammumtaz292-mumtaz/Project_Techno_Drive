@@ -25,14 +25,14 @@ class StaffController extends Controller
         $request->validate([
             'name'     => 'required|string|max:255',
             'email'    => 'required|email|unique:users,email',
-            'password' => 'required|min:6',
+            'password' => 'nullable|string|min:6',
             'role'     => 'required|in:Supervisor,Director,Staff',
         ]);
 
         User::create([
             'name'     => $request->name,
             'email'    => $request->email,
-            'password' => Hash::make($request->password),
+            'password' => $request->filled('password') ? Hash::make($request->password) : null,
             'role'     => $request->role,
         ]);
 

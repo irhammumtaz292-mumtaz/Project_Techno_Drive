@@ -5,204 +5,179 @@
 
 @section('content')
 
-<!-- Stat Cards (Nalika .section-admin pattern) -->
+<!-- Stat Cards -->
 <div class="section-admin container-fluid">
-    <div class="row admin text-center">
-        <div class="col-md-12">
-            <div class="row">
+    <div class="row g-3">
 
-                @if(in_array($user->role, ['Supervisor', 'Director']))
-                <!-- Card 1: Total Proyek Aktif -->
-                <div class="col-lg-4 col-md-4 col-sm-12 col-12 mb-3">
-                    <div class="admin-content analysis-progrebar-ctn">
-                        <div class="td-section-label">TOTAL PROYEK AKTIF</div>
-                        <div class="d-flex justify-content-between align-items-baseline">
-                            <span class="badge bg-green">
-                                ON-PROGRESS
-                            </span>
-                            <h2>{{ $totalProyekBerjalan }}</h2>
-                        </div>
-                        <div class="progress progress-mini">
-                            @php $pct1 = $totalProyekBerjalan > 0 ? min(100, ($totalProyekBerjalan / max(1, $totalProyekBerjalan + $pendingReports)) * 100) : 0; @endphp
-                            <div style="width: {{ $pct1 }}%;" class="progress-bar bg-green"></div>
-                        </div>
-                        <small class="text-muted" style="font-size:11px;">{{ $totalProyekBerjalan }} proyek sedang berjalan</small>
-                    </div>
+        @if(in_array($user->role, ['Supervisor', 'Director']))
+        <!-- Card 1: Total Proyek Aktif -->
+        <div class="col-lg-4 col-md-4 col-sm-12 col-12">
+            <div class="td-stat-card td-stat-card--progress">
+                <div class="td-section-label">TOTAL PROYEK AKTIF</div>
+                <div class="d-flex justify-content-between align-items-center">
+                    <span class="td-badge td-badge-progress">
+                        <i class="bi bi-arrow-repeat"></i>ON-PROGRESS
+                    </span>
+                    <h2 class="td-stat-card-value">{{ $totalProyekBerjalan }}</h2>
                 </div>
-
-                <!-- Card 2: Proyek Berhasil / Selesai -->
-                <div class="col-lg-4 col-md-4 col-sm-12 col-12 mb-3">
-                    <div class="admin-content analysis-progrebar-ctn">
-                        <div class="td-section-label" style="color: #10B981 !important;">PROYEK BERHASIL</div>
-                        <div class="d-flex justify-content-between align-items-baseline">
-                            <span class="badge" style="background-color: #10B981; color: #FFFFFF;">
-                                COMPLETED
-                            </span>
-                            <h2 style="color: #10B981 !important;">{{ $totalProyekSelesai }}</h2>
-                        </div>
-                        <div class="progress progress-mini">
-                            @php
-                                $totalSemuaProyek = $totalProyekBerjalan + $totalProyekSelesai;
-                                $pctSelesai = $totalSemuaProyek > 0 ? round(($totalProyekSelesai / $totalSemuaProyek) * 100) : 0;
-                            @endphp
-                            <div style="width: {{ $pctSelesai }}%; background-color: #10B981 !important;" class="progress-bar"></div>
-                        </div>
-                        <small class="text-muted" style="font-size:11px;">{{ $totalProyekSelesai }} proyek telah selesai</small>
-                    </div>
+                <div class="td-progress">
+                    @php $pct1 = $totalProyekBerjalan > 0 ? min(100, ($totalProyekBerjalan / max(1, $totalProyekBerjalan + $pendingReports)) * 100) : 0; @endphp
+                    <div style="width: {{ $pct1 }}%;" class="progress-bar td-progress-bar--progress"></div>
                 </div>
-
-                <!-- Card 3: Pending Reports -->
-                <div class="col-lg-4 col-md-4 col-sm-12 col-12 mb-3">
-                    <div class="admin-content analysis-progrebar-ctn">
-                        <div class="td-section-label" style="color:var(--nk-danger) !important;">PENDING LAPORAN (OVERDUE)</div>
-                        <div class="d-flex justify-content-between align-items-baseline">
-                            <span class="badge bg-red">
-                                OVERDUE
-                            </span>
-                            <h2 style="color:var(--nk-danger) !important;">{{ $pendingReports }}</h2>
-                        </div>
-                        <div class="progress progress-mini">
-                            @php $pct2 = $pendingReports > 0 ? min(100, $pendingReports * 15) : 0; @endphp
-                            <div style="width: {{ $pct2 }}%;" class="progress-bar bg-red"></div>
-                        </div>
-                        <small class="text-danger" style="font-size:11px;">Melewati batas deadline</small>
-                    </div>
-                </div>
-
-                @endif
-
-                @if($user->hasRole('Staff') && ! $user->hasRole('Supervisor', 'Director'))
-                <!-- Staff Cards -->
-                <div class="col-lg-6 col-md-6 col-sm-6 col-12 mb-3">
-                    <div class="admin-content analysis-progrebar-ctn">
-                        <div class="td-section-label">PENUGASAN AKTIF SAYA</div>
-                        <div class="d-flex justify-content-between align-items-baseline">
-                            <span class="badge bg-green"><i class="bi bi-person-check"></i> AKTIF</span>
-                            <h2>{{ $tugasSaya }}</h2>
-                        </div>
-                        @php
-                            $pctTugasSaya = $totalTugasSaya > 0 ? round(($tugasSaya / $totalTugasSaya) * 100) : 0;
-                        @endphp
-                        <div class="progress progress-mini">
-                            <div style="width: {{ $pctTugasSaya }}%;" class="progress-bar bg-green"></div>
-                        </div>
-                        <small class="text-muted" style="font-size:11px;">{{ $tugasSaya }} dari {{ $totalTugasSaya }} proyek penugasan berjalan</small>
-                    </div>
-                </div>
-                <div class="col-lg-6 col-md-6 col-sm-6 col-12 mb-3">
-                    <div class="admin-content analysis-progrebar-ctn">
-                        <div class="td-section-label" style="color: {{ $laporanMendekatiDeadline > 0 ? '#EF4444' : '#10B981' }} !important;">
-                            STATUS DEADLINE LAPORAN
-                        </div>
-                        <div class="d-flex justify-content-between align-items-baseline">
-                            @if($laporanMendekatiDeadline > 0)
-                            <span class="badge bg-red"><i class="bi bi-exclamation-triangle"></i> PERHATIAN</span>
-                            <h2 style="color:var(--nk-danger) !important;">{{ $laporanMendekatiDeadline }}</h2>
-                            @else
-                            <span class="badge bg-green"><i class="bi bi-check2-all"></i> ON TRACK</span>
-                            <h2>0</h2>
-                            @endif
-                        </div>
-                        @php
-                            $pctDeadlineStaff = $laporanMendekatiDeadline > 0
-                                ? ($tugasSaya > 0 ? round(($laporanMendekatiDeadline / $tugasSaya) * 100) : min(100, $laporanMendekatiDeadline * 15))
-                                : 0;
-                        @endphp
-                        <div class="progress progress-mini">
-                            <div style="width: {{ $pctDeadlineStaff }}%;" class="progress-bar {{ $laporanMendekatiDeadline > 0 ? 'bg-red' : 'bg-green' }}"></div>
-                        </div>
-                        <small class="{{ $laporanMendekatiDeadline > 0 ? 'text-danger' : 'text-muted' }}" style="font-size:11px;">
-                            {{ $laporanMendekatiDeadline > 0 ? 'Terdapat laporan mendekati atau melewati deadline!' : 'Seluruh jadwal laporan proyek aman.' }}
-                        </small>
-                    </div>
-                </div>
-                @endif
-
+                <small class="text-muted" style="font-size: 12px;">{{ $totalProyekBerjalan }} proyek sedang berjalan</small>
             </div>
         </div>
+
+        <!-- Card 2: Proyek Berhasil / Selesai -->
+        <div class="col-lg-4 col-md-4 col-sm-12 col-12">
+            <div class="td-stat-card td-stat-card--success">
+                <div class="td-section-label">PROYEK BERHASIL</div>
+                <div class="d-flex justify-content-between align-items-center">
+                    <span class="td-badge td-badge-success">
+                        <i class="bi bi-check2-all"></i>COMPLETED
+                    </span>
+                    <h2 class="td-stat-card-value">{{ $totalProyekSelesai }}</h2>
+                </div>
+                <div class="td-progress">
+                    @php
+                        $totalSemuaProyek = $totalProyekBerjalan + $totalProyekSelesai;
+                        $pctSelesai = $totalSemuaProyek > 0 ? round(($totalProyekSelesai / $totalSemuaProyek) * 100) : 0;
+                    @endphp
+                    <div style="width: {{ $pctSelesai }}%;" class="progress-bar td-progress-bar--success"></div>
+                </div>
+                <small class="text-muted" style="font-size: 12px;">{{ $totalProyekSelesai }} proyek telah selesai</small>
+            </div>
+        </div>
+
+        <!-- Card 3: Pending Reports -->
+        <div class="col-lg-4 col-md-4 col-sm-12 col-12">
+            <div class="td-stat-card td-stat-card--danger">
+                <div class="td-section-label">PENDING LAPORAN (OVERDUE)</div>
+                <div class="d-flex justify-content-between align-items-center">
+                    <span class="td-badge td-badge-danger">
+                        <i class="bi bi-exclamation-octagon"></i>OVERDUE
+                    </span>
+                    <h2 class="td-stat-card-value">{{ $pendingReports }}</h2>
+                </div>
+                <div class="td-progress">
+                    @php $pct2 = $pendingReports > 0 ? min(100, $pendingReports * 15) : 0; @endphp
+                    <div style="width: {{ $pct2 }}%;" class="progress-bar td-progress-bar--danger"></div>
+                </div>
+                <small class="text-danger fw-medium" style="font-size: 12px;">Melewati batas deadline</small>
+            </div>
+        </div>
+        @endif
+
+        @if($user->hasRole('Staff') && ! $user->hasRole('Supervisor', 'Director'))
+        <!-- Staff Cards -->
+        <div class="col-lg-6 col-md-6 col-sm-6 col-12">
+            <div class="td-stat-card td-stat-card--progress">
+                <div class="td-section-label">PENUGASAN AKTIF SAYA</div>
+                <div class="d-flex justify-content-between align-items-center">
+                    <span class="td-badge td-badge-progress"><i class="bi bi-person-check"></i>AKTIF</span>
+                    <h2 class="td-stat-card-value">{{ $tugasSaya }}</h2>
+                </div>
+                @php
+                    $pctTugasSaya = $totalTugasSaya > 0 ? round(($tugasSaya / $totalTugasSaya) * 100) : 0;
+                @endphp
+                <div class="td-progress">
+                    <div style="width: {{ $pctTugasSaya }}%;" class="progress-bar td-progress-bar--progress"></div>
+                </div>
+                <small class="text-muted" style="font-size: 12px;">{{ $tugasSaya }} dari {{ $totalTugasSaya }} proyek penugasan berjalan</small>
+            </div>
+        </div>
+        <div class="col-lg-6 col-md-6 col-sm-6 col-12">
+            <div class="td-stat-card {{ $laporanMendekatiDeadline > 0 ? 'td-stat-card--danger' : 'td-stat-card--success' }}">
+                <div class="td-section-label">STATUS DEADLINE LAPORAN</div>
+                <div class="d-flex justify-content-between align-items-center">
+                    @if($laporanMendekatiDeadline > 0)
+                        <span class="td-badge td-badge-danger"><i class="bi bi-exclamation-triangle"></i>PERHATIAN</span>
+                        <h2 class="td-stat-card-value">{{ $laporanMendekatiDeadline }}</h2>
+                    @else
+                        <span class="td-badge td-badge-success"><i class="bi bi-check2-all"></i>ON TRACK</span>
+                        <h2 class="td-stat-card-value">0</h2>
+                    @endif
+                </div>
+                @php
+                    $pctDeadlineStaff = $laporanMendekatiDeadline > 0
+                        ? ($tugasSaya > 0 ? round(($laporanMendekatiDeadline / $tugasSaya) * 100) : min(100, $laporanMendekatiDeadline * 15))
+                        : 0;
+                @endphp
+                <div class="td-progress">
+                    <div style="width: {{ $pctDeadlineStaff }}%;" class="progress-bar {{ $laporanMendekatiDeadline > 0 ? 'td-progress-bar--danger' : 'td-progress-bar--success' }}"></div>
+                </div>
+                <small class="{{ $laporanMendekatiDeadline > 0 ? 'text-danger fw-medium' : 'text-muted' }}" style="font-size: 12px;">
+                    {{ $laporanMendekatiDeadline > 0 ? 'Terdapat laporan mendekati atau melewati deadline!' : 'Seluruh jadwal laporan proyek aman.' }}
+                </small>
+            </div>
+        </div>
+        @endif
+
     </div>
 </div>
 
-<!-- Recent Projects Table (Nalika product-status-wrap pattern) -->
+<!-- Recent Projects Table -->
 <div class="product-status mg-b-30">
     <div class="container-fluid">
-        <div class="row">
-            <div class="col-lg-12 col-md-12 col-sm-12 col-12">
-                <div class="product-status-wrap">
-                    <h4>Aktivitas Proyek &amp; Status Terkini</h4>
-                    <div class="add-product">
-                        <a href="{{ route('projects.index') }}" class="btn-td-primary text-white" style="color: var(--bg-white) !important;">
-                            <span style="color: var(--bg-white) !important;">Lihat Semua Proyek</span>
-                            <i class="bi bi-arrow-up-right" style="color: var(--bg-white) !important;"></i>
-                        </a>
-                    </div>
+        <div class="td-card">
+            <div class="td-toolbar">
+                <h4 class="td-card-title mb-0">Aktivitas Proyek &amp; Status Terkini</h4>
+                <a href="{{ route('projects.index') }}" class="td-btn td-btn-primary td-btn-sm">
+                    <span>Lihat Semua Proyek</span>
+                    <i class="bi bi-arrow-up-right"></i>
+                </a>
+            </div>
 
-                    <div class="table-responsive">
-                        <table class="table-td-nalika">
-                            <thead>
-                                <tr>
-                                    <th class="ps-3">KODE</th>
-                                    <th>NAMA PROYEK</th>
-                                    <th>CUSTOMER</th>
-                                    <th>END USER</th>
-                                    <th>TGL MULAI</th>
-                                    <th>TENGGAT LAPORAN</th>
-                                    <th>STATUS KERJA</th>
-                                    <th class="text-end pe-3">AKSI</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @forelse($recentProjects as $project)
-                                <tr>
-                                    <td class="ps-3">
-                                        <span class="font-mono-tech fw-bold" style="color: var(--accent-orange); font-size:12px;">
-                                            {{ $project->kode }}
-                                        </span>
-                                    </td>
-                                    <td>
-                                        <span class="fw-bold text-dark d-block" style="font-size:13px;">{{ $project->name }}</span>
-                                    </td>
-                                    <td>
-                                        <span style="font-size:13px; color:#374151;">{{ $project->customer_name ?: '-' }}</span>
-                                    </td>
-                                    <td>
-                                        <span class="text-muted" style="font-size:13px;">{{ $project->end_user_name ?: '-' }}</span>
-                                    </td>
-                                    <td>
-                                        <span class="font-mono-tech" style="font-size:12px; color:var(--nk-text-secondary);">
-                                            {{ $project->tgl_mulai ? \Carbon\Carbon::parse($project->tgl_mulai)->format('d/m/Y') : '-' }}
-                                        </span>
-                                    </td>
-                                    <td>
-                                        <span class="font-mono-tech fw-bold text-danger" style="font-size:12px;">
-                                            {{ $project->deadline_laporan ? \Carbon\Carbon::parse($project->deadline_laporan)->format('d/m/Y') : '-' }}
-                                        </span>
-                                    </td>
-                                    <td>
-                                        @if($project->status_pekerjaan == 'Completed')
-                                            <span class="pd-setting">COMPLETED</span>
-                                        @else
-                                            <span class="badge-status-active">ON PROGRESS</span>
-                                        @endif
-                                    </td>
-                                    <td class="text-end pe-3">
-                                        <a href="{{ route('projects.show', $project->id) }}" class="pd-setting-ed" title="Buka Detail Proyek">
-                                            <span>Detail</span>
-                                            <i class="bi bi-arrow-right"></i>
-                                        </a>
-                                    </td>
-                                </tr>
-                                @empty
-                                <tr>
-                                    <td colspan="8" class="text-center py-5 font-mono-tech text-muted" style="font-size:12px;">
-                                        [ BELUM ADA CATATAN PROYEK DALAM REGISTER SISTEM ]
-                                    </td>
-                                </tr>
-                                @endforelse
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
+            <div class="td-table-wrap">
+                <table class="td-table">
+                    <thead>
+                        <tr>
+                            <th>Kode</th>
+                            <th>Nama Proyek</th>
+                            <th>Customer</th>
+                            <th>End User</th>
+                            <th>Tgl Mulai</th>
+                            <th>Tenggat Laporan</th>
+                            <th>Status Kerja</th>
+                            <th class="text-end">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse($recentProjects as $project)
+                        <tr>
+                            <td>
+                                <span class="td-code-text td-mono">{{ $project->kode }}</span>
+                            </td>
+                            <td>
+                                <span class="fw-semibold">{{ $project->name }}</span>
+                            </td>
+                            <td>{{ $project->customer_name ?: '-' }}</td>
+                            <td class="text-secondary">{{ $project->end_user_name ?: '-' }}</td>
+                            <td class="td-mono text-secondary">
+                                {{ $project->tgl_mulai ? \Carbon\Carbon::parse($project->tgl_mulai)->format('d/m/Y') : '-' }}
+                            </td>
+                            <td class="td-mono fw-semibold text-danger">
+                                {{ $project->deadline_laporan ? \Carbon\Carbon::parse($project->deadline_laporan)->format('d/m/Y') : '-' }}
+                            </td>
+                            <td>
+                                @include('partials.project-status-badge', ['status' => $project->status_pekerjaan])
+                            </td>
+                            <td class="text-end">
+                                <a href="{{ route('projects.show', $project->id) }}" class="td-btn td-btn-secondary td-btn-sm" title="Buka Detail Proyek">
+                                    <span>Detail</span>
+                                    <i class="bi bi-arrow-right"></i>
+                                </a>
+                            </td>
+                        </tr>
+                        @empty
+                        <tr>
+                            <td colspan="8" class="text-center py-5 text-muted">
+                                Belum ada catatan proyek dalam register sistem.
+                            </td>
+                        </tr>
+                        @endforelse
+                    </tbody>
+                </table>
             </div>
         </div>
     </div>
