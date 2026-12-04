@@ -73,15 +73,8 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/quotations', [QuotationController::class, 'store'])->name('quotations.store');
         Route::get('/quotations/{quotation}/edit', [QuotationController::class, 'edit'])->name('quotations.edit');
         Route::put('/quotations/{quotation}', [QuotationController::class, 'update'])->name('quotations.update');
-        Route::post('/quotations/{quotation}/submit', [QuotationController::class, 'submit'])->name('quotations.submit');
         Route::post('/quotations/{quotation}/convert', [QuotationController::class, 'convert'])->name('quotations.convert');
         Route::post('/quotations/{quotation}/close-lost', [QuotationController::class, 'closeLost'])->name('quotations.close-lost');
-    });
-
-    // --- QUOTATION: APPROVAL DIRECTOR ---
-    Route::middleware(['role:Director,director,direktur'])->group(function () {
-        Route::post('/quotations/{quotation}/approve', [QuotationController::class, 'approve'])->name('quotations.approve');
-        Route::post('/quotations/{quotation}/reject', [QuotationController::class, 'reject'])->name('quotations.reject');
     });
 
     // --- QUOTATION: READ & PDF (Supervisor & Director) ---

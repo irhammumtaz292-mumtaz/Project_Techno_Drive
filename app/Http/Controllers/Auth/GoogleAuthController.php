@@ -25,19 +25,37 @@ class GoogleAuthController extends Controller
             ]);
         }
 
+        $email = $googleUser->getEmail();
+        $emailVerified = (bool) ($googleUser->user['email_verified'] ?? false);
+        if (empty($email) || ! $emailVerified) {
+            return redirect()->route('login')->withErrors([
+                'email' => 'Email Google Anda belum terverifikasi.',
+            ]);
+        }
+
         // Cari user berdasarkan email yang sudah didaftarkan Supervisor di sistem
-        $user = User::where('email', $googleUser->getEmail())->first();
+        $user = User::where('email', $email)->first();
 
         if (! $user) {
             return redirect()->route('login')->withErrors([
-                'email' => 'Akun Google Anda (' . $googleUser->getEmail() . ') tidak terdaftar di sistem. Hubungi Supervisor.',
+                'email' => 'Akun Google Anda (' . $email . ') tidak terdaftar di sistem. 
+                Silahkan Hubungi Supervisor.',
+            ]);
+        }
+
+        $googleId = (string) $googleUser->getId();
+
+        // Jika sudah pernah terikat google_id, pastikan cocok dengan akun Google saat ini
+        if (! empty($user->google_id) && $user->google_id !== $googleId) {
+            return redirect()->route('login')->withErrors([
+                'email' => 'Akun Google tidak cocok dengan identitas yang terikat pada akun ini.',
             ]);
         }
 
         // Simpan google_id saat pertama kali user tersebut login via Google
         if (empty($user->google_id)) {
             $user->update([
-                'google_id' => $googleUser->getId(),
+                'google_id' => $googleId,
                 'email_verified_at' => $user->email_verified_at ?? now(),
             ]);
         }

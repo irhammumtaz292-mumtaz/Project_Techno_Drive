@@ -146,55 +146,6 @@ class QuotationController extends Controller
             ->with('success', 'Quotation berhasil diperbarui.');
     }
 
-    public function submit(Request $request, Quotation $quotation)
-    {
-        $this->authorize('submit', $quotation);
-
-        try {
-            $this->workflow->submitForApproval($quotation, $request->user());
-        } catch (DomainException $e) {
-            return back()->with('error', $e->getMessage());
-        }
-
-        return redirect()
-            ->route('quotations.show', $quotation)
-            ->with('success', 'Quotation diajukan ke Director untuk approval.');
-    }
-
-    public function approve(Request $request, Quotation $quotation)
-    {
-        $this->authorize('approve', $quotation);
-
-        try {
-            $this->workflow->approve($quotation, $request->user());
-        } catch (DomainException $e) {
-            return back()->with('error', $e->getMessage());
-        }
-
-        return redirect()
-            ->route('quotations.show', $quotation)
-            ->with('success', 'Quotation disetujui dan versi dikunci (status Deal).');
-    }
-
-    public function reject(Request $request, Quotation $quotation)
-    {
-        $this->authorize('reject', $quotation);
-
-        $validated = $request->validate([
-            'reason' => ['required', 'string', 'max:2000'],
-        ]);
-
-        try {
-            $this->workflow->reject($quotation, $request->user(), $validated['reason']);
-        } catch (DomainException $e) {
-            return back()->with('error', $e->getMessage());
-        }
-
-        return redirect()
-            ->route('quotations.show', $quotation)
-            ->with('success', 'Quotation dikembalikan ke Draft dengan alasan penolakan.');
-    }
-
     public function closeLost(Request $request, Quotation $quotation)
     {
         $this->authorize('closeLost', $quotation);
