@@ -42,9 +42,9 @@ Route::middleware(['auth'])->group(function () {
 
     // --- KELOLA AKUN & STAFF + MASTER PROJECT TITLE (Hanya Supervisor) ---
     Route::middleware(['role:Supervisor,supervisor'])->group(function () {
-        Route::resource('staffs', StaffController::class);
+        Route::resource('staffs', StaffController::class)->except(['show']);
         Route::resource('project-titles', ProjectTitleController::class)
-            ->only(['index', 'store', 'update', 'destroy']);
+            ->only(['index', 'create', 'store', 'update', 'destroy']);
     });
 
     // --- AKSES BERSAMA: Lihat daftar & detail proyek (Semua role yang sudah login) ---

@@ -16,6 +16,7 @@
 /storage/*.key
 /storage/pail
 /vendor
+/_tidak_dihosting
 Homestead.json
 Homestead.yaml
 Thumbs.db

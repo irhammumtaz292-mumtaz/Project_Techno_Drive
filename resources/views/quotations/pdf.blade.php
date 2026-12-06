@@ -224,7 +224,7 @@
     // Konversi gambar Kop Surat & Cap Tanda Tangan ke Base64 agar aman dirender DomPDF
     $kopPath = public_path('img/kop.png');
     $kopDataUri = file_exists($kopPath)
-        ? 'data:image/jpeg;base64,' . base64_encode(file_get_contents($kopPath))
+        ? 'data:image/png;base64,' . base64_encode(file_get_contents($kopPath))
         : null;
 
     $ttdPath = public_path('img/ttd.png');

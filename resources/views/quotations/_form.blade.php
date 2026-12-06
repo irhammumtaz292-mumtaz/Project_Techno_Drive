@@ -112,8 +112,11 @@
     </div>
     <div class="col-md-6">
         <label class="form-label fw-semibold">Price Validity <small class="text-muted fw-normal">(Berlaku Sampai)</small></label>
-        <input type="date" name="valid_until" class="form-control"
-               value="{{ old('valid_until', isset($quotation) && $quotation->valid_until ? $quotation->valid_until->format('Y-m-d') : now()->addDays(30)->format('Y-m-d')) }}">
+        <div class="input-group">
+            <span class="input-group-text date-picker-trigger" style="cursor:pointer;" title="Pilih tanggal"><i class="bi bi-calendar3"></i></span>
+            <input type="date" name="valid_until" class="form-control"
+                   value="{{ old('valid_until', isset($quotation) && $quotation->valid_until ? $quotation->valid_until->format('Y-m-d') : now()->addDays(30)->format('Y-m-d')) }}">
+        </div>
     </div>
     <div class="col-12">
         <label class="form-label fw-semibold">Keterangan</label>

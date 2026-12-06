@@ -33,11 +33,6 @@
                             <input type="email" name="email" class="form-control @error('email') is-invalid @enderror" value="{{ old('email', $staff->email) }}" required>
                             @error('email') <div class="invalid-feedback">{{ $message }}</div> @enderror
                         </div>
-                        <div class="mb-3">
-                            <label class="form-label">Password Baru <small class="text-muted fw-normal">(Kosongkan jika tidak ingin mengubah password)</small></label>
-                            <input type="password" name="password" class="form-control @error('password') is-invalid @enderror">
-                            @error('password') <div class="invalid-feedback">{{ $message }}</div> @enderror
-                        </div>
                         <div class="mb-4">
                             <label class="form-label">Hak Akses (Role) <span class="text-danger">*</span></label>
                             <select name="role" class="form-select @error('role') is-invalid @enderror" required>

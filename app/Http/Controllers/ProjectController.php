@@ -113,7 +113,19 @@ class ProjectController extends Controller
         }
 
         foreach ($uploadedFiles as $uploadedFile) {
-            $path = $uploadedFile->store("final_reports/{$project->id}", 'local');
+            $origName = basename((string) $uploadedFile->getClientOriginalName());
+            $safeName = preg_replace('/[\\\\\/:*?"<>|]+/', '_', $origName) ?: 'laporan';
+            $base = pathinfo($safeName, PATHINFO_FILENAME);
+            $ext = pathinfo($safeName, PATHINFO_EXTENSION);
+            $targetName = $safeName;
+            $counter = 1;
+
+            while (Storage::disk('local')->exists("final_reports/{$project->id}/{$targetName}")) {
+                $targetName = $ext !== '' ? "{$base} ({$counter}).{$ext}" : "{$base} ({$counter})";
+                $counter++;
+            }
+
+            $path = $uploadedFile->storeAs("final_reports/{$project->id}", $targetName, 'local');
 
             FinalReport::create([
                 'project_id' => $project->id,

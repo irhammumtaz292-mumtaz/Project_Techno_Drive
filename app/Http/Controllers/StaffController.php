@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Auth;
 
 class StaffController extends Controller
@@ -25,14 +24,12 @@ class StaffController extends Controller
         $request->validate([
             'name'     => 'required|string|max:255',
             'email'    => 'required|email|unique:users,email',
-            'password' => 'nullable|string|min:6',
             'role'     => 'required|in:Supervisor,Director,Staff',
         ]);
 
         User::create([
             'name'     => $request->name,
             'email'    => $request->email,
-            'password' => $request->filled('password') ? Hash::make($request->password) : null,
             'role'     => $request->role,
         ]);
 
@@ -52,21 +49,11 @@ class StaffController extends Controller
             'role'  => 'required|in:Supervisor,Director,Staff',
         ]);
 
-        $data = [
+        $staff->update([
             'name'  => $request->name,
             'email' => $request->email,
             'role'  => $request->role,
-        ];
-
-        // Perbarui password hanya jika diisi
-        if ($request->filled('password')) {
-            $request->validate([
-                'password' => 'min:6',
-            ]);
-            $data['password'] = Hash::make($request->password);
-        }
-
-        $staff->update($data);
+        ]);
 
         return redirect()->route('staffs.index')->with('success', 'Data akun berhasil diperbarui.');
     }

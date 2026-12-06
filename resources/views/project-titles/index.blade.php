@@ -3,64 +3,18 @@
 @section('title', 'Master Data Services')
 @section('page-title', 'Master Data Services')
 
+@section('breadcrumb-actions')
+    <a href="{{ route('project-titles.create') }}" class="td-btn td-btn-primary td-btn-sm">
+        <i class="bi bi-plus-lg"></i>
+        <span>Tambah Services</span>
+    </a>
+@endsection
+
 @section('content')
 <div class="product-status mg-b-30">
     <div class="container-fluid">
 
         @include('partials.alerts')
-
-        <!-- Form Tambah Services -->
-        <div class="td-card">
-            <div class="td-section-label">MASTER DATA &middot; TAMBAH SERVICES</div>
-            <h4 class="td-card-title">Tambah Services Baru</h4>
-
-            @if($errors->any())
-            <div class="alert alert-danger td-alert mb-3" role="alert">
-                <strong>Periksa kembali input Anda:</strong>
-                <ul class="mb-0 mt-1">
-                    @foreach($errors->all() as $err)
-                        <li>{{ $err }}</li>
-                    @endforeach
-                </ul>
-            </div>
-            @endif
-
-            <form method="POST" action="{{ route('project-titles.store') }}">
-                @csrf
-                <div class="row g-3 align-items-end">
-                    <div class="col-md-6">
-                        <label class="form-label">Nama Services <span class="text-danger">*</span></label>
-                        <input type="text"
-                               name="name"
-                               class="form-control @error('name') is-invalid @enderror"
-                               value="{{ old('name') }}"
-                               placeholder="Contoh: Vibration Analysis &amp; Balancing"
-                               maxlength="255"
-                               required>
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label">Harga (Rp) <span class="text-danger">*</span></label>
-                        <div class="input-group td-money-field">
-                            <span class="input-group-text">Rp</span>
-                            <input type="text"
-                                   inputmode="numeric"
-                                   class="form-control text-end td-mono td-money-display @error('price') is-invalid @enderror"
-                                   value="{{ old('price') }}"
-                                   placeholder="0"
-                                   data-default-zero="1"
-                                   required>
-                            <input type="hidden" name="price" class="td-money-value" value="{{ old('price', 0) }}">
-                        </div>
-                    </div>
-                    <div class="col-md-2">
-                        <button type="submit" class="td-btn td-btn-primary w-100">
-                            <i class="bi bi-plus-lg"></i>
-                            <span>Tambah</span>
-                        </button>
-                    </div>
-                </div>
-            </form>
-        </div>
 
         <!-- Tabel Data Services -->
         <div class="td-card">
@@ -129,7 +83,7 @@
                         @empty
                         <tr>
                             <td colspan="5" class="text-center py-5 text-muted">
-                                Belum ada data Master Services. Tambahkan data pertama melalui form di atas.
+                                Belum ada data Master Services. Tambahkan data pertama melalui tombol Tambah Services.
                             </td>
                         </tr>
                         @endforelse
@@ -188,7 +142,7 @@
                         <input type="text"
                                inputmode="numeric"
                                id="edit-pt-price-display"
-                               class="form-control text-end td-mono td-money-display"
+                               class="form-control text-start td-mono td-money-display"
                                value="{{ $editId ? old('price') : '0' }}"
                                data-default-zero="1"
                                required>

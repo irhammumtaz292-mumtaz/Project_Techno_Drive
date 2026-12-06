@@ -21,7 +21,10 @@
                     <h2 class="td-stat-card-value">{{ $totalProyekBerjalan }}</h2>
                 </div>
                 <div class="td-progress">
-                    @php $pct1 = $totalProyekBerjalan > 0 ? min(100, ($totalProyekBerjalan / max(1, $totalProyekBerjalan + $pendingReports)) * 100) : 0; @endphp
+                    @php
+                        $totalSemuaProyek = $totalProyekBerjalan + $totalProyekSelesai;
+                        $pct1 = $totalSemuaProyek > 0 ? round(($totalProyekBerjalan / $totalSemuaProyek) * 100) : 0;
+                    @endphp
                     <div style="width: {{ $pct1 }}%;" class="progress-bar td-progress-bar--progress"></div>
                 </div>
                 <small class="text-muted" style="font-size: 12px;">{{ $totalProyekBerjalan }} proyek sedang berjalan</small>
@@ -60,7 +63,7 @@
                     <h2 class="td-stat-card-value">{{ $pendingReports }}</h2>
                 </div>
                 <div class="td-progress">
-                    @php $pct2 = $pendingReports > 0 ? min(100, $pendingReports * 15) : 0; @endphp
+                    @php $pct2 = $totalProyekBerjalan > 0 ? min(100, round(($pendingReports / $totalProyekBerjalan) * 100)) : ($pendingReports > 0 ? 100 : 0); @endphp
                     <div style="width: {{ $pct2 }}%;" class="progress-bar td-progress-bar--danger"></div>
                 </div>
                 <small class="text-danger fw-medium" style="font-size: 12px;">Melewati batas deadline</small>
@@ -70,11 +73,11 @@
 
         @if($user->hasRole('Staff') && ! $user->hasRole('Supervisor', 'Director'))
         <!-- Staff Cards -->
-        <div class="col-lg-6 col-md-6 col-sm-6 col-12">
+        <div class="col-lg-4 col-md-4 col-sm-12 col-12">
             <div class="td-stat-card td-stat-card--progress">
                 <div class="td-section-label">PENUGASAN AKTIF SAYA</div>
                 <div class="d-flex justify-content-between align-items-center">
-                    <span class="td-badge td-badge-progress"><i class="bi bi-person-check"></i>AKTIF</span>
+                    <span class="td-badge td-badge-progress">AKTIF</span>
                     <h2 class="td-stat-card-value">{{ $tugasSaya }}</h2>
                 </div>
                 @php
@@ -86,28 +89,39 @@
                 <small class="text-muted" style="font-size: 12px;">{{ $tugasSaya }} dari {{ $totalTugasSaya }} proyek penugasan berjalan</small>
             </div>
         </div>
-        <div class="col-lg-6 col-md-6 col-sm-6 col-12">
-            <div class="td-stat-card {{ $laporanMendekatiDeadline > 0 ? 'td-stat-card--danger' : 'td-stat-card--success' }}">
+        <div class="col-lg-4 col-md-4 col-sm-12 col-12">
+            <div class="td-stat-card td-stat-card--success">
+                <div class="td-section-label">PROYEK BERHASIL</div>
+                <div class="d-flex justify-content-between align-items-center">
+                    <span class="td-badge td-badge-success">COMPLETED</span>
+                    <h2 class="td-stat-card-value">{{ $tugasSelesai }}</h2>
+                </div>
+                @php
+                    $pctTugasSelesai = $totalTugasSaya > 0 ? round(($tugasSelesai / $totalTugasSaya) * 100) : 0;
+                @endphp
+                <div class="td-progress">
+                    <div style="width: {{ $pctTugasSelesai }}%;" class="progress-bar td-progress-bar--success"></div>
+                </div>
+                <small class="text-muted" style="font-size: 12px;">{{ $tugasSelesai }} dari {{ $totalTugasSaya }} proyek telah selesai</small>
+            </div>
+        </div>
+        <div class="col-lg-4 col-md-4 col-sm-12 col-12">
+            <div class="td-stat-card td-stat-card--danger">
                 <div class="td-section-label">STATUS DEADLINE LAPORAN</div>
                 <div class="d-flex justify-content-between align-items-center">
-                    @if($laporanMendekatiDeadline > 0)
-                        <span class="td-badge td-badge-danger"><i class="bi bi-exclamation-triangle"></i>PERHATIAN</span>
-                        <h2 class="td-stat-card-value">{{ $laporanMendekatiDeadline }}</h2>
-                    @else
-                        <span class="td-badge td-badge-success"><i class="bi bi-check2-all"></i>ON TRACK</span>
-                        <h2 class="td-stat-card-value">0</h2>
-                    @endif
+                    <span class="td-badge td-badge-danger">{{ $laporanMendekatiDeadline > 0 ? 'DEADLINE' : 'AMAN' }}</span>
+                    <h2 class="td-stat-card-value">{{ $laporanMendekatiDeadline }}</h2>
                 </div>
                 @php
                     $pctDeadlineStaff = $laporanMendekatiDeadline > 0
-                        ? ($tugasSaya > 0 ? round(($laporanMendekatiDeadline / $tugasSaya) * 100) : min(100, $laporanMendekatiDeadline * 15))
+                        ? ($tugasSaya > 0 ? min(100, round(($laporanMendekatiDeadline / $tugasSaya) * 100)) : 100)
                         : 0;
                 @endphp
                 <div class="td-progress">
-                    <div style="width: {{ $pctDeadlineStaff }}%;" class="progress-bar {{ $laporanMendekatiDeadline > 0 ? 'td-progress-bar--danger' : 'td-progress-bar--success' }}"></div>
+                    <div style="width: {{ $pctDeadlineStaff }}%;" class="progress-bar td-progress-bar--danger"></div>
                 </div>
                 <small class="{{ $laporanMendekatiDeadline > 0 ? 'text-danger fw-medium' : 'text-muted' }}" style="font-size: 12px;">
-                    {{ $laporanMendekatiDeadline > 0 ? 'Terdapat laporan mendekati atau melewati deadline!' : 'Seluruh jadwal laporan proyek aman.' }}
+                    {{ $laporanMendekatiDeadline > 0 ? "{$laporanMendekatiDeadline} proyek sudah jatuh tempo / melewati deadline" : 'Seluruh jadwal laporan proyek aman.' }}
                 </small>
             </div>
         </div>

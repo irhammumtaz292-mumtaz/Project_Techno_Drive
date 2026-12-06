@@ -316,11 +316,18 @@ h1, h2, h3, h4, h5, h6,
 /* Progress Bars */
 .progress.progress-mini,
 .td-progress {
+  display: flex !important;
   background: var(--td-bg-muted) !important;
   height: 6px !important;
   border-radius: var(--td-radius-pill) !important;
   margin: var(--td-space-3) 0 var(--td-space-2) 0 !important;
   overflow: hidden !important;
+}
+
+.td-progress .progress-bar {
+  height: 100%;
+  border-radius: var(--td-radius-pill);
+  transition: width 0.4s ease;
 }
 
 .td-progress-bar--progress { background-color: var(--td-progress-solid) !important; }

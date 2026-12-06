@@ -23,7 +23,7 @@ class AppServiceProvider extends ServiceProvider
     {
         Paginator::useBootstrapFive();
 
-        if (str_contains(request()->getHost(), 'ngrok') || str_contains(request()->getHost(), 'devtunnels.ms')) {
+        if (app()->environment('production') || str_contains(request()->getHost(), 'ngrok') || str_contains(request()->getHost(), 'devtunnels.ms')) {
             URL::forceScheme('https');
         }
     }

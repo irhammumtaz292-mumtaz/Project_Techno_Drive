@@ -22,6 +22,11 @@ class ProjectTitleController extends Controller
         return view('project-titles.index', compact('projectTitles'));
     }
 
+    public function create()
+    {
+        return view('project-titles.create');
+    }
+
     public function store(Request $request)
     {
         $validated = $this->validatePayload($request);
