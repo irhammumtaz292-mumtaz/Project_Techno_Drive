@@ -283,10 +283,8 @@ class QuotationWorkflow
             : 0.0;
         $marginPercent = max(-9999999999.99, min(9999999999.99, $marginPercent));
 
-        $ppnMode = $data['ppn_mode'] ?? 'exclude';
-        $total = $ppnMode === 'include_11'
-            ? round($subtotal * 1.11, 2)
-            : round($subtotal, 2);
+        $ppnMode = 'include_11';
+        $total = round($subtotal * 1.11, 2);
 
         $snapshot = [
             'scope' => $data['scope'] ?? '',

@@ -50,7 +50,16 @@ class SaveQuotationRequest extends FormRequest
             'company_code' => $company,
             'initial_code' => $initial,
             'tanggal_surat' => $normalizedDate,
+<<<<<<< Updated upstream
         ]);
+=======
+            'ppn_mode' => 'include_11',
+        ];
+        if (is_array($items)) {
+            $merge['items'] = $items;
+        }
+        $this->merge($merge);
+>>>>>>> Stashed changes
     }
 
     public function rules(): array
@@ -79,6 +88,7 @@ class SaveQuotationRequest extends FormRequest
             'termin' => ['nullable', 'string'],
             'asumsi' => ['nullable', 'string'],
             'exclusion' => ['nullable', 'string'],
+<<<<<<< Updated upstream
             'ppn_mode' => ['required', 'in:exclude,include_11'],
             'pic_id' => ['required', 'exists:users,id'],
             'staff_ids' => ['required', 'array', 'min:1'],
@@ -88,12 +98,47 @@ class SaveQuotationRequest extends FormRequest
             'tgl_selesai' => ['required', 'date', 'after_or_equal:tgl_mulai'],
             'tgl_jatuh_tempo_kontrak' => ['required', 'date'],
             'deadline_laporan' => ['required', 'date'],
+=======
+            'detail_testing_item' => ['nullable', 'string'],
+            'ppn_mode' => ['required', 'in:include_11'],
+>>>>>>> Stashed changes
             'items' => ['required', 'array', 'min:1'],
             'items.*.deskripsi' => ['required', 'string', 'max:255'],
             'items.*.qty' => ['required', 'numeric', 'min:0.01'],
             'items.*.satuan' => ['required', 'string', 'max:50'],
+<<<<<<< Updated upstream
             'items.*.harga_satuan' => ['required', 'numeric', 'min:0'],
             'items.*.biaya_satuan' => ['required', 'numeric', 'min:0'],
+=======
+            'items.*.harga_satuan' => ['required', 'numeric', 'min:0', 'max:9999999999999'],
+            'items.*.biaya_satuan' => ['required', 'numeric', 'min:0', 'max:9999999999999'],
+        ];
+    }
+
+    public function after(): array
+    {
+        return [
+            function (\Illuminate\Validation\Validator $validator): void {
+                if ($validator->errors()->isNotEmpty()) {
+                    return;
+                }
+
+                $items = $this->input('items', []);
+                $subtotal = 0.0;
+                foreach ($items as $item) {
+                    $subtotal += ((int) ($item['qty'] ?? 0)) * ((float) ($item['harga_satuan'] ?? 0));
+                }
+
+                $total = round($subtotal * 1.11, 2);
+
+                if ($total > 9999999999999.99) {
+                    $validator->errors()->add(
+                        'items',
+                        'Total nilai quotation melebihi batas maksimal yang diizinkan (Rp 9.999.999.999.999).'
+                    );
+                }
+            },
+>>>>>>> Stashed changes
         ];
     }
 

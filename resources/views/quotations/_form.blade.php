@@ -133,6 +133,7 @@
 </div>
 
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+<<<<<<< Updated upstream
     <h5 class="fw-bold mb-0">2. Rincian Item &amp; Biaya <span class="text-danger">*</span></h5>
     <div class="d-flex align-items-center gap-2">
         <select name="ppn_mode" class="form-select form-select-sm" style="width: auto;" required title="Mode Pajak (PPN)">
@@ -141,6 +142,22 @@
         </select>
         <button type="button" class="btn btn-sm btn-outline-dark" id="add-item-btn">
             <i class="bi bi-plus-lg"></i> Tambah Baris
+=======
+    <div>
+        <h5 class="fw-bold mb-0">2. Rincian Item &amp; Biaya <span class="text-danger">*</span></h5>
+        <small class="text-muted">Pilih Services dari master data untuk mengisi nama services dan harga secara otomatis.</small>
+    </div>
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        <a href="{{ route('project-titles.index') }}" class="td-btn td-btn-sm">
+            <i class="bi bi-tags"></i>
+            <span>Master Services</span>
+        </a>
+        <input type="hidden" name="ppn_mode" value="include_11">
+        <span class="td-badge td-badge-neutral" title="Semua quotation dikenakan PPN 11%">Include PPN 11%</span>
+        <button type="button" class="td-btn td-btn-sm" id="add-item-btn">
+            <i class="bi bi-plus-lg"></i>
+            <span>Tambah Baris</span>
+>>>>>>> Stashed changes
         </button>
     </div>
 </div>
